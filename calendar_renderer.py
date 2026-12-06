@@ -59,22 +59,104 @@ THEMES = {
         "banner_bg": "radial-gradient(ellipse at 65% 45%, #FFFBEB 0%, #FEF3C7 58%, #FDE68A 100%)",
         "border": "#B45309",
     },
+    "royal_saffron": {
+        "primary": "#9A3412",
+        "primary_dark": "#431407",
+        "primary_mid": "#EA580C",
+        "accent": "#D97706",
+        "accent_bright": "#FBBF24",
+        "banner_bg": "radial-gradient(ellipse at 65% 45%, #FFF7ED 0%, #FFEDD5 58%, #FED7AA 100%)",
+        "border": "#C2410C",
+    },
+    "peacock_teal": {
+        "primary": "#0F766E",
+        "primary_dark": "#042F2E",
+        "primary_mid": "#0D9488",
+        "accent": "#D97706",
+        "accent_bright": "#F59E0B",
+        "banner_bg": "radial-gradient(ellipse at 65% 45%, #F0FDFA 0%, #CCFBF1 58%, #99F6E4 100%)",
+        "border": "#0F766E",
+    },
+    "indigo_silver": {
+        "primary": "#312E81",
+        "primary_dark": "#1E1B4B",
+        "primary_mid": "#4338CA",
+        "accent": "#64748B",
+        "accent_bright": "#CBD5E1",
+        "banner_bg": "radial-gradient(ellipse at 65% 45%, #EEF2FF 0%, #E0E7FF 58%, #C7D2FE 100%)",
+        "border": "#3730A3",
+    },
+    "temple_bronze": {
+        "primary": "#78350F",
+        "primary_dark": "#451A03",
+        "primary_mid": "#92400E",
+        "accent": "#B45309",
+        "accent_bright": "#F59E0B",
+        "banner_bg": "radial-gradient(ellipse at 65% 45%, #FFFBEB 0%, #FDE68A 58%, #FCD34D 100%)",
+        "border": "#92400E",
+    },
+    "rose_copper": {
+        "primary": "#9D174D",
+        "primary_dark": "#500724",
+        "primary_mid": "#BE185D",
+        "accent": "#C2410C",
+        "accent_bright": "#FB923C",
+        "banner_bg": "radial-gradient(ellipse at 65% 45%, #FFF1F2 0%, #FFE4E6 58%, #FECDD3 100%)",
+        "border": "#BE123C",
+    },
+    "slate_platinum": {
+        "primary": "#1E293B",
+        "primary_dark": "#0F172A",
+        "primary_mid": "#334155",
+        "accent": "#0284C7",
+        "accent_bright": "#38BDF8",
+        "banner_bg": "radial-gradient(ellipse at 65% 45%, #F8FAFC 0%, #F1F5F9 58%, #E2E8F0 100%)",
+        "border": "#334155",
+    },
+    "forest_olive": {
+        "primary": "#365314",
+        "primary_dark": "#1A2E05",
+        "primary_mid": "#4D7C0F",
+        "accent": "#CA8A04",
+        "accent_bright": "#FACC15",
+        "banner_bg": "radial-gradient(ellipse at 65% 45%, #F7FEE7 0%, #ECFCCB 58%, #D9F99D 100%)",
+        "border": "#3F6212",
+    },
 }
 
 PAPER_SIZES = {
     "21x30.5cm": ("21.0cm", "30.5cm", "0.40cm", "20.18cm", "29.66cm"),
     "a4_portrait": ("21.0cm", "29.7cm", "0.40cm", "20.18cm", "28.86cm"),
     "a4_landscape": ("29.7cm", "21.0cm", "0.40cm", "28.88cm", "20.16cm"),
+    "letter_portrait": ("21.59cm", "27.94cm", "0.40cm", "20.75cm", "27.10cm"),
+    "legal_portrait": ("21.59cm", "35.56cm", "0.40cm", "20.75cm", "34.72cm"),
+    "a3_portrait": ("29.7cm", "42.0cm", "0.50cm", "28.66cm", "40.96cm"),
+    "poster_12x18in": ("30.48cm", "45.72cm", "0.50cm", "29.44cm", "44.68cm"),
+    "poster_20x30in": ("50.8cm", "76.2cm", "0.60cm", "49.50cm", "74.90cm"),
+    "square_30cm": ("30.0cm", "30.0cm", "0.45cm", "29.06cm", "29.06cm"),
 }
 
+_INDIC_FALLBACK = (
+    "'Nirmala UI', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Noto Sans Telugu', "
+    "'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Bengali', 'Noto Sans Gujarati', "
+    "'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Mangal', 'Latha', 'Tunga', 'Segoe UI', system-ui, sans-serif"
+)
+
 FONT_CSS_MAP = {
-    "Castellar": "'AKVP_Castellar', 'Castellar', Georgia, serif",
-    "Felix Titling": "'AKVP_Felix', 'Felix Titling', Georgia, serif",
-    "Copperplate": "'AKVP_Copperplate', 'Copperplate Gothic Bold', Georgia, serif",
-    "Garamond": "'AKVP_Garamond', 'Garamond', Georgia, serif",
-    "Georgia": "Georgia, 'Times New Roman', serif",
-    "Lucida Calligraphy": "'AKVP_Callig', 'Lucida Calligraphy', cursive",
-    "Nirmala UI": "'Nirmala UI', 'Segoe UI', sans-serif",
+    "Castellar": f"'AKVP_Castellar', 'Castellar', Georgia, {_INDIC_FALLBACK}",
+    "Felix Titling": f"'AKVP_Felix', 'Felix Titling', Georgia, {_INDIC_FALLBACK}",
+    "Copperplate": f"'AKVP_Copperplate', 'Copperplate Gothic Bold', Georgia, {_INDIC_FALLBACK}",
+    "Garamond": f"'AKVP_Garamond', 'Garamond', Georgia, {_INDIC_FALLBACK}",
+    "Georgia": f"Georgia, 'Times New Roman', {_INDIC_FALLBACK}",
+    "Times New Roman": f"'Times New Roman', Georgia, {_INDIC_FALLBACK}",
+    "Lucida Calligraphy": f"'AKVP_Callig', 'Lucida Calligraphy', cursive, {_INDIC_FALLBACK}",
+    "Nirmala UI": f"'Nirmala UI', 'Latha', 'Mangal', 'Tunga', 'Noto Sans Tamil', {_INDIC_FALLBACK}",
+    "Universal Global & Indian Sans": f"{_INDIC_FALLBACK}",
+    "Universal Global & Indian Serif": (
+        "'Nirmala UI', 'Noto Serif Tamil', 'Noto Serif Devanagari', 'Noto Serif Telugu', "
+        "'Noto Serif Kannada', 'Noto Serif Malayalam', 'Noto Serif Bengali', 'Noto Serif Gujarati', "
+        "'Latha', Georgia, 'Times New Roman', serif"
+    ),
 }
 
 WEEKDAYS = [
@@ -462,6 +544,11 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
 
     cal_name = settings.get("calendar_name", "AKVP").strip() or "AKVP"
     cal_sub = settings.get("calendar_subtitle", "தமிழ் மாத காலண்டர்  •  TAMIL MONTHLY WALL CALENDAR").strip()
+    tamil_sub_custom = (settings.get("tamil_sub_custom") or "").strip()
+    hero_sub_line = html.escape(tamil_sub_custom) if tamil_sub_custom else f"{m_data['tamil_year']} &nbsp;•&nbsp; {m_data['thiruvalluvar_year']}"
+    loc_name = ((settings.get("location") or {}).get("name") or "சென்னை").strip() or "சென்னை"
+    is_latin_title = cal_name.isascii()
+    title_ls = "2.5px" if is_latin_title else "0px"
     banner_src = resolve_banner_src(m_num, settings, inline_b64=inline_b64)
     logo_html = resolve_logo_html(settings, inline_b64=inline_b64)
 
@@ -474,10 +561,12 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
         pos_y = float(adj.get("pos_y", 30))
         zoom = float(adj.get("zoom", 1.0))
         img_style = f"object-position: {pos_x}% {pos_y}%; transform: scale({zoom}); transform-origin: {pos_x}% {pos_y}%;"
+        hand_badge = "" if inline_b64 else '<div class="pic-hand-hint no-print">✥ Drag to move</div>'
         portrait_html = f"""
         <div class="hero-right">
-          <div class="hero-portrait-wrap frame-{html.escape(frame_cls)}">
-            <img class="hero-portrait" src="{banner_src}" alt="Banner {m_num}" style="{img_style}">
+          <div class="hero-portrait-wrap frame-{html.escape(frame_cls)} hand-draggable" data-month="{m_num}" title="Drag with Hand Tool to adjust picture position">
+            <img class="hero-portrait" src="{banner_src}" alt="Banner {m_num}" style="{img_style}" draggable="false">
+            {hand_badge}
           </div>
         </div>
         """
@@ -491,14 +580,14 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
               {logo_html}
               <div class="akvp-ornament">
                 <span class="orn-line"></span>
-                <span class="akvp-title">{html.escape(cal_name)}</span>
+                <span class="akvp-title" style="letter-spacing:{title_ls};">{html.escape(cal_name)}</span>
                 <span class="orn-line"></span>
               </div>
               <div class="brand-year-badge">{year}</div>
             </div>
             {f'<div class="brand-en">{html.escape(cal_sub)}</div>' if cal_sub else ''}
             <div class="hero-tamil-sub">
-              {m_data['tamil_year']} &nbsp;•&nbsp; {m_data['thiruvalluvar_year']}
+              {hero_sub_line}
             </div>
           </div>
           {portrait_html}
@@ -515,7 +604,7 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
             <div class="mm-ruthu">{m_data['ruthu']}</div>
           </div>
           <div class="mm-right">
-            <div class="mm-sun-title">{SVG_SUN(9)}<span>சூரிய உதயம் / அஸ்தமனம் (சென்னை)</span></div>
+            <div class="mm-sun-title">{SVG_SUN(9)}<span>சூரிய உதயம் / அஸ்தமனம் ({html.escape(loc_name)})</span></div>
             <div class="mm-sun-val">{sun_str}</div>
           </div>
         </div>
@@ -559,6 +648,8 @@ def build_calendar_css(settings, for_print=False):
     title_font = FONT_CSS_MAP.get(settings.get("title_font", "Castellar"), FONT_CSS_MAP["Castellar"])
 
     title_pt = float(settings.get("title_font_pt", 31))
+    title_weight = "900" if settings.get("title_bold", True) else "500"
+    title_style = "italic" if settings.get("title_italic", False) else "normal"
     banner_h = float(settings.get("banner_height_cm", 3.7))
     banner_pic_w = float(settings.get("banner_pic_width_cm", 4.15))
     grid_h = float(settings.get("grid_height_cm", 16.6))
@@ -694,9 +785,10 @@ def build_calendar_css(settings, for_print=False):
 .akvp-title {{
   font-family: var(--cal-title-font, {title_font});
   font-size: var(--cal-title-pt, {title_pt}pt);
-  font-weight: 900;
-  letter-spacing: 3.5px;
-  line-height: 1;
+  font-weight: var(--cal-title-weight, {title_weight});
+  font-style: var(--cal-title-style, {title_style});
+  line-height: 1.18;
+  padding: 0.04em 0.12em;
   background: linear-gradient(180deg, {th['primary_dark']} 0%, {th['primary_mid']} 55%, {th['accent']} 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -737,6 +829,35 @@ def build_calendar_css(settings, for_print=False):
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  position: relative;
+}}
+.hero-portrait-wrap.hand-draggable {{
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}}
+.hero-portrait-wrap.hand-draggable.is-dragging {{
+  cursor: grabbing;
+}}
+.pic-hand-hint {{
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fde68a;
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}}
+.hero-portrait-wrap.hand-draggable:hover .pic-hand-hint,
+.hero-portrait-wrap.hand-draggable.is-dragging .pic-hand-hint {{
+  opacity: 1;
 }}
 .hero-portrait-wrap.frame-matted {{
   padding: 0.05cm;
@@ -768,35 +889,38 @@ def build_calendar_css(settings, for_print=False):
 }}
 
 .month-meta-bar {{
-  height: 0.92cm;
+  min-height: 0.92cm;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.05cm 0.28cm;
+  gap: 0.16cm;
+  padding: 0.055cm 0.22cm;
   background: linear-gradient(135deg, {th['primary_dark']} 0%, {th['primary_mid']} 65%, {th['primary']} 100%);
   color: #FFFFFF;
   border-top: 1.2pt solid {th['accent_bright']};
 }}
-.mm-left {{ display: flex; align-items: baseline; gap: 0.12cm; }}
-.mm-en {{ font-size: 13pt; font-weight: 900; letter-spacing: 0.7px; color: #FFFFFF; }}
-.mm-dot {{ font-size: 11pt; color: #FDE68A; }}
-.mm-ta {{ font-size: 11.5pt; font-weight: 800; color: #FEF3C7; }}
-.mm-center {{ text-align: center; line-height: 1.2; }}
-.mm-tspan {{ font-size: 8.3pt; font-weight: 700; color: #FFFFFF; }}
-.mm-tspan-en {{ font-size: 6.9pt; font-weight: 400; color: #FCE7F3; }}
-.mm-ruthu {{ font-size: 6.6pt; color: #FDE68A; }}
+.mm-left {{ display: flex; align-items: baseline; gap: 0.10cm; flex-shrink: 0; white-space: nowrap; }}
+.mm-en {{ font-size: 11.6pt; font-weight: 900; letter-spacing: 0.5px; color: #FFFFFF; }}
+.mm-dot {{ font-size: 10pt; color: #FDE68A; }}
+.mm-ta {{ font-size: 10.4pt; font-weight: 800; color: #FEF3C7; white-space: nowrap; }}
+.mm-center {{ flex: 1; min-width: 0; text-align: center; line-height: 1.24; }}
+.mm-tspan {{ font-size: 7.3pt; font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.mm-tspan-en {{ font-size: 6.4pt; font-weight: 400; color: #FCE7F3; }}
+.mm-ruthu {{ font-size: 6.3pt; color: #FDE68A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .mm-right {{
+  flex-shrink: 0;
+  white-space: nowrap;
   text-align: right;
   background: rgba(0,0,0,0.22);
-  padding: 0.045cm 0.13cm;
+  padding: 0.04cm 0.12cm;
   border-radius: 3px;
   border: 0.5pt solid rgba(253,230,138,0.45);
 }}
 .mm-sun-title {{
-  font-size: 5.7pt; font-weight: 700; color: #FDE68A;
-  display: flex; align-items: center; justify-content: flex-end; gap: 0.05cm;
+  font-size: 5.5pt; font-weight: 700; color: #FDE68A;
+  display: flex; align-items: center; justify-content: flex-end; gap: 0.05cm; white-space: nowrap;
 }}
-.mm-sun-val {{ font-size: 5.7pt; color: #FFFFFF; margin-top: 0.02cm; }}
+.mm-sun-val {{ font-size: 5.25pt; color: #FFFFFF; margin-top: 0.02cm; white-space: nowrap; }}
 
 .grid-section {{
   height: var(--cal-grid-h, {grid_h}cm);

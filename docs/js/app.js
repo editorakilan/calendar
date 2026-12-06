@@ -7,11 +7,18 @@
   ];
 
   const THEME_META = {
-    maroon_gold:     { label: "Maroon & Gold",   color: "#7C131D" },
-    navy_gold:       { label: "Navy & Gold",     color: "#1E3A8A" },
-    emerald_gold:    { label: "Emerald & Gold",  color: "#065F46" },
-    plum_rosegold:   { label: "Plum & Rose",     color: "#701A75" },
-    classic_crimson: { label: "Classic Crimson", color: "#991B1B" }
+    maroon_gold:     { label: "Maroon & Gold",    color: "#7C131D" },
+    navy_gold:       { label: "Navy & Gold",      color: "#1E3A8A" },
+    emerald_gold:    { label: "Emerald & Gold",   color: "#065F46" },
+    plum_rosegold:   { label: "Plum & Rose",      color: "#701A75" },
+    classic_crimson: { label: "Classic Crimson",  color: "#991B1B" },
+    royal_saffron:   { label: "Royal Saffron",    color: "#9A3412" },
+    peacock_teal:    { label: "Peacock Teal",     color: "#0F766E" },
+    indigo_silver:   { label: "Indigo & Silver",  color: "#312E81" },
+    temple_bronze:   { label: "Temple Bronze",    color: "#78350F" },
+    rose_copper:     { label: "Lotus & Copper",   color: "#9D174D" },
+    slate_platinum:  { label: "Slate Platinum",   color: "#1E293B" },
+    forest_olive:    { label: "Forest Olive",     color: "#365314" }
   };
 
   const MEMORY_ICON_CHOICES = [
@@ -31,8 +38,12 @@
     year: 2027,
     calendar_name: "AKVP",
     calendar_subtitle: "தமிழ் மாத காலண்டர்  •  TAMIL MONTHLY WALL CALENDAR",
+    tamil_sub_custom: "",
     title_font: "Castellar",
     title_font_pt: 31,
+    title_bold: true,
+    title_italic: false,
+    location: { name: "சென்னை", lat: 13.0827, lon: 80.2707, tz_offset_min: 330 },
     theme: "maroon_gold",
     paper_size: "21x30.5cm",
     banner_mode: "color_sketch",
@@ -141,6 +152,8 @@
     if (!canvas) return;
     const datePt = parseFloat(s.date_font_pt || 25);
     canvas.style.setProperty("--cal-title-pt", `${s.title_font_pt || 31}pt`);
+    canvas.style.setProperty("--cal-title-weight", s.title_bold !== false ? "900" : "500");
+    canvas.style.setProperty("--cal-title-style", s.title_italic ? "italic" : "normal");
     canvas.style.setProperty("--cal-banner-h", `${s.banner_height_cm || 3.7}cm`);
     canvas.style.setProperty("--cal-pic-w", `${s.banner_pic_width_cm || 4.15}cm`);
     canvas.style.setProperty("--cal-grid-h", `${s.grid_height_cm || 16.6}cm`);
@@ -155,7 +168,7 @@
     setStatus("Computing...", true);
     const year = Math.max(1900, Math.min(2100, parseInt(state.settings.year, 10) || 2027));
     state.settings.year = year;
-    const yearData = AKVP_Panchangam.computeYearPanchangam(year);
+    const yearData = AKVP_Panchangam.computeYearPanchangam(year, state.settings.location);
     const mTarget = forceMonthParam !== null ? forceMonthParam : state.activeMonth;
     const mList = mTarget === "all"
       ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
@@ -264,10 +277,24 @@
     document.getElementById("paperSizeSelect").value = s.paper_size || "21x30.5cm";
     document.getElementById("calNameInput").value = s.calendar_name || "AKVP";
     document.getElementById("calSubInput").value = s.calendar_subtitle || "";
+    document.getElementById("tamilSubInput").value = s.tamil_sub_custom || "";
     document.getElementById("titleFontSelect").value = s.title_font || "Castellar";
+    document.getElementById("titleBoldBtn").classList.toggle("active", s.title_bold !== false);
+    document.getElementById("titleItalicBtn").classList.toggle("active", Boolean(s.title_italic));
     document.getElementById("bannerModeSelect").value = s.banner_mode || "color_sketch";
     document.getElementById("bannerFrameSelect").value = s.banner_frame || "matted";
     document.getElementById("logoSelect").value = s.logo_id || "gopuram";
+
+    const loc = s.location || DEFAULT_SETTINGS.location;
+    document.getElementById("locNameInput").value = loc.name || "சென்னை";
+    document.getElementById("locLatInput").value = loc.lat != null ? loc.lat : 13.0827;
+    document.getElementById("locLonInput").value = loc.lon != null ? loc.lon : 80.2707;
+    const pSel = document.getElementById("locPresetSelect");
+    const matchOpt = Array.from(pSel.options).find((o) => {
+      const pts = o.value.split("|");
+      return pts.length === 4 && Math.abs(parseFloat(pts[1]) - Number(loc.lat)) < 0.02 && Math.abs(parseFloat(pts[2]) - Number(loc.lon)) < 0.02;
+    });
+    pSel.value = matchOpt ? matchOpt.value : "custom";
 
     const sliders = [
       ["titlePtSlider", "valTitlePt", "title_font_pt", "pt"],
@@ -375,7 +402,8 @@
       const yrTxt = mem.year ? ` • ${mem.year} only` : " • Every Year";
       const icoMeta = MEMORY_ICON_CHOICES.find((x) => x.id === (mem.icon_id || "auto"));
       const tag = picObj ? "Photo" : (icoMeta ? icoMeta.emoji : mem.category);
-      info.innerHTML = `<div class="mem-title">${escHtml(mem.title)}</div><div class="mem-meta">${mName} ${mem.day} • ${tag} • ${mem.category}${yrTxt}</div>`;
+      const occLabel = mem.category === "custom" ? (mem.custom_category || "Custom") : mem.category;
+      info.innerHTML = `<div class="mem-title">${escHtml(mem.title)}</div><div class="mem-meta">${mName} ${mem.day} • ${tag} • ${escHtml(occLabel)}${yrTxt}</div>`;
       info.onclick = () => switchMonth(mem.month);
 
       const actions = document.createElement("div");
@@ -411,6 +439,9 @@
     document.getElementById("memMonth").value = String(mem.month);
     document.getElementById("memDay").value = String(mem.day);
     document.getElementById("memCat").value = mem.category || "birthday";
+    const isCustomCat = (mem.category === "custom");
+    document.getElementById("memCustomCatWrap").classList.toggle("hidden", !isCustomCat);
+    document.getElementById("memCustomCat").value = mem.custom_category || "";
     document.getElementById("memYearMode").value = mem.year ? "specific" : "recurring";
     state.selectedMemIcon = mem.icon_id || "auto";
     state.selectedMemPhotoId = mem.photo_id || "";
@@ -651,7 +682,74 @@
     document.getElementById("paperSizeSelect").onchange = (e) => { state.settings.paper_size = e.target.value; scheduleRender(20); };
     document.getElementById("calNameInput").oninput = (e) => { state.settings.calendar_name = e.target.value; scheduleRender(140); };
     document.getElementById("calSubInput").oninput = (e) => { state.settings.calendar_subtitle = e.target.value; scheduleRender(140); };
+    document.getElementById("tamilSubInput").oninput = (e) => { state.settings.tamil_sub_custom = e.target.value; scheduleRender(140); };
+    document.getElementById("tamilSubAutoBtn").onclick = () => {
+      state.settings.tamil_sub_custom = "";
+      document.getElementById("tamilSubInput").value = "";
+      scheduleRender(20);
+    };
     document.getElementById("titleFontSelect").onchange = (e) => { state.settings.title_font = e.target.value; scheduleRender(20); };
+    document.getElementById("titleBoldBtn").onclick = () => {
+      state.settings.title_bold = (state.settings.title_bold === false);
+      document.getElementById("titleBoldBtn").classList.toggle("active", state.settings.title_bold);
+      applyLiveCssVars(); persistAll();
+    };
+    document.getElementById("titleItalicBtn").onclick = () => {
+      state.settings.title_italic = !state.settings.title_italic;
+      document.getElementById("titleItalicBtn").classList.toggle("active", Boolean(state.settings.title_italic));
+      applyLiveCssVars(); persistAll();
+    };
+
+    const applyCustomLocInputs = () => {
+      const cur = state.settings.location || { tz_offset_min: -new Date().getTimezoneOffset() };
+      state.settings.location = {
+        name: document.getElementById("locNameInput").value.trim() || "Custom",
+        lat: parseFloat(document.getElementById("locLatInput").value) || 13.0827,
+        lon: parseFloat(document.getElementById("locLonInput").value) || 80.2707,
+        tz_offset_min: cur.tz_offset_min != null ? cur.tz_offset_min : -new Date().getTimezoneOffset()
+      };
+      document.getElementById("locPresetSelect").value = "custom";
+      scheduleRender(80);
+    };
+    document.getElementById("locPresetSelect").onchange = (e) => {
+      if (e.target.value === "custom") return;
+      const [nm, lt, ln, tz] = e.target.value.split("|");
+      state.settings.location = { name: nm, lat: parseFloat(lt), lon: parseFloat(ln), tz_offset_min: parseInt(tz, 10) };
+      document.getElementById("locNameInput").value = nm;
+      document.getElementById("locLatInput").value = lt;
+      document.getElementById("locLonInput").value = ln;
+      scheduleRender(40);
+    };
+    document.getElementById("locNameInput").oninput = applyCustomLocInputs;
+    document.getElementById("locLatInput").onchange = applyCustomLocInputs;
+    document.getElementById("locLonInput").onchange = applyCustomLocInputs;
+    document.getElementById("useGeoBtn").onclick = () => {
+      if (!navigator.geolocation) { alert("Geolocation not supported in this browser."); return; }
+      const btn = document.getElementById("useGeoBtn");
+      btn.textContent = "Locating...";
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(4));
+        const lon = Number(pos.coords.longitude.toFixed(4));
+        const tzMin = -new Date().getTimezoneOffset();
+        let cityName = `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10`);
+          if (r.ok) {
+            const j = await r.json();
+            const a = j.address || {};
+            cityName = a.city || a.town || a.village || a.state_district || cityName;
+          }
+        } catch (_) {}
+        state.settings.location = { name: cityName, lat, lon, tz_offset_min: tzMin };
+        syncControlsFromSettings();
+        btn.textContent = "Use My Location";
+        scheduleRender(20);
+      }, (err) => {
+        btn.textContent = "Use My Location";
+        alert("Could not access GPS location: " + (err.message || "Permission denied"));
+      }, { timeout: 8000 });
+    };
+
     document.getElementById("logoSelect").onchange = (e) => { state.settings.logo_id = e.target.value; scheduleRender(20); };
     document.getElementById("bannerModeSelect").onchange = (e) => { state.settings.banner_mode = e.target.value; scheduleRender(20); };
     document.getElementById("bannerFrameSelect").onchange = (e) => { state.settings.banner_frame = e.target.value; scheduleRender(20); };
@@ -770,6 +868,10 @@
       persistAll(); renderFontsAndLogos(); renderPreview();
     };
 
+    document.getElementById("memCat").onchange = (e) => {
+      document.getElementById("memCustomCatWrap").classList.toggle("hidden", e.target.value !== "custom");
+    };
+
     document.getElementById("memoryForm").onsubmit = (e) => {
       e.preventDefault();
       const title = document.getElementById("memTitle").value.trim();
@@ -777,6 +879,7 @@
       const month = Math.max(1, Math.min(12, parseInt(document.getElementById("memMonth").value, 10)));
       const day = Math.max(1, Math.min(31, parseInt(document.getElementById("memDay").value, 10)));
       const category = document.getElementById("memCat").value;
+      const custom_category = category === "custom" ? document.getElementById("memCustomCat").value.trim() : "";
       const year = document.getElementById("memYearMode").value === "specific" ? state.settings.year : null;
       const icon_id = state.selectedMemIcon || "auto";
       const photo_id = state.selectedMemPhotoId || "";
@@ -784,15 +887,16 @@
       if (state.editingMemoryId) {
         const idx = state.memories.findIndex((x) => x.id === state.editingMemoryId);
         if (idx >= 0) {
-          state.memories[idx] = { ...state.memories[idx], title, month, day, category, year, icon_id, photo_id };
+          state.memories[idx] = { ...state.memories[idx], title, month, day, category, custom_category, year, icon_id, photo_id };
         }
         resetMemoryForm();
       } else {
         state.memories.push({
           id: "mem_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-          month, day, year, title, category, icon_id, photo_id
+          month, day, year, title, category, custom_category, icon_id, photo_id
         });
         document.getElementById("memTitle").value = "";
+        document.getElementById("memCustomCat").value = "";
       }
       persistAll();
       renderMemoriesList();
@@ -817,6 +921,52 @@
       window.addEventListener("afterprint", restore);
       setTimeout(() => window.print(), 180);
     };
+
+    // Hand Tool: click & drag directly on preview banner portrait to adjust pos_x / pos_y
+    const canvas = document.getElementById("calendarCanvas");
+    let handDrag = null;
+    canvas.addEventListener("pointerdown", (e) => {
+      const wrap = e.target.closest(".hero-portrait-wrap.hand-draggable");
+      if (!wrap) return;
+      e.preventDefault();
+      const m = wrap.dataset.month || String(getEffectiveMonthForBanner());
+      const cur = getMonthBannerAdjustment(m);
+      wrap.classList.add("is-dragging");
+      wrap.setPointerCapture(e.pointerId);
+      handDrag = {
+        wrap, m,
+        img: wrap.querySelector(".hero-portrait"),
+        startX: e.clientX, startY: e.clientY,
+        origX: cur.pos_x, origY: cur.pos_y, zoom: cur.zoom || 1.0,
+        rectW: Math.max(40, wrap.clientWidth), rectH: Math.max(40, wrap.clientHeight)
+      };
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!handDrag) return;
+      const dxPct = ((e.clientX - handDrag.startX) / handDrag.rectW) * 100;
+      const dyPct = ((e.clientY - handDrag.startY) / handDrag.rectH) * 100;
+      const nx = Math.max(0, Math.min(100, Math.round(handDrag.origX - dxPct)));
+      const ny = Math.max(0, Math.min(100, Math.round(handDrag.origY - dyPct)));
+      if (!state.settings.banner_adjustments) state.settings.banner_adjustments = {};
+      state.settings.banner_adjustments[handDrag.m] = { pos_x: nx, pos_y: ny, zoom: handDrag.zoom };
+      if (handDrag.img) {
+        handDrag.img.style.objectPosition = `${nx}% ${ny}%`;
+        handDrag.img.style.transformOrigin = `${nx}% ${ny}%`;
+      }
+      if (parseInt(handDrag.m, 10) === getEffectiveMonthForBanner()) {
+        document.getElementById("posXSlider").value = nx;
+        document.getElementById("valPosX").textContent = `${nx}%`;
+        document.getElementById("posYSlider").value = ny;
+        document.getElementById("valPosY").textContent = `${ny}%`;
+      }
+    });
+    window.addEventListener("pointerup", () => {
+      if (handDrag) {
+        handDrag.wrap.classList.remove("is-dragging");
+        handDrag = null;
+        persistAll();
+      }
+    });
 
     bindCropInteractions();
   }

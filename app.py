@@ -30,8 +30,12 @@ DEFAULT_SETTINGS = {
     "year": 2027,
     "calendar_name": "AKVP",
     "calendar_subtitle": "தமிழ் மாத காலண்டர்  •  TAMIL MONTHLY WALL CALENDAR",
+    "tamil_sub_custom": "",
     "title_font": "Castellar",
     "title_font_pt": 31,
+    "title_bold": True,
+    "title_italic": False,
+    "location": {"name": "சென்னை", "lat": 13.0827, "lon": 80.2707, "tz_offset_min": 330},
     "theme": "maroon_gold",
     "paper_size": "21x30.5cm",
     "banner_mode": "color_sketch",
@@ -192,7 +196,7 @@ def api_render():
     settings["year"] = year
     month_param = payload.get("month", 1)  # 1..12 or "all"
 
-    year_data = compute_year_panchangam(year)
+    year_data = compute_year_panchangam(year, loc=settings.get("location"))
     if month_param == "all":
         m_list = list(range(1, 13))
     else:
@@ -351,7 +355,7 @@ def api_export_pdf():
 
     year = max(1900, min(2100, int(settings.get("year", 2027))))
     settings["year"] = year
-    year_data = compute_year_panchangam(year)
+    year_data = compute_year_panchangam(year, loc=settings.get("location"))
 
     full_html = render_full_document(year_data, settings, memories, months_filter=None, for_print=True)
     job_id = uuid.uuid4().hex[:8]

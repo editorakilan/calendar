@@ -4,11 +4,18 @@ const MONTH_NAMES = [
 ];
 
 const THEME_META = {
-  maroon_gold:     { label: "Maroon & Gold",   color: "#7C131D" },
-  navy_gold:       { label: "Navy & Gold",     color: "#1E3A8A" },
-  emerald_gold:    { label: "Emerald & Gold",  color: "#065F46" },
-  plum_rosegold:   { label: "Plum & Rose",     color: "#701A75" },
-  classic_crimson: { label: "Classic Crimson", color: "#991B1B" },
+  maroon_gold:     { label: "Maroon & Gold",    color: "#7C131D" },
+  navy_gold:       { label: "Navy & Gold",      color: "#1E3A8A" },
+  emerald_gold:    { label: "Emerald & Gold",   color: "#065F46" },
+  plum_rosegold:   { label: "Plum & Rose",      color: "#701A75" },
+  classic_crimson: { label: "Classic Crimson",  color: "#991B1B" },
+  royal_saffron:   { label: "Royal Saffron",    color: "#9A3412" },
+  peacock_teal:    { label: "Peacock Teal",     color: "#0F766E" },
+  indigo_silver:   { label: "Indigo & Silver",  color: "#312E81" },
+  temple_bronze:   { label: "Temple Bronze",    color: "#78350F" },
+  rose_copper:     { label: "Lotus & Copper",   color: "#9D174D" },
+  slate_platinum:  { label: "Slate Platinum",   color: "#1E293B" },
+  forest_olive:    { label: "Forest Olive",     color: "#365314" },
 };
 
 const MEMORY_ICON_CHOICES = [
@@ -118,6 +125,8 @@ function applyLiveCssVars() {
   const datePt = parseFloat(s.date_font_pt || 25);
   const date6Pt = (datePt * 0.84).toFixed(1);
   canvas.style.setProperty("--cal-title-pt", `${s.title_font_pt || 31}pt`);
+  canvas.style.setProperty("--cal-title-weight", s.title_bold !== false ? "900" : "500");
+  canvas.style.setProperty("--cal-title-style", s.title_italic ? "italic" : "normal");
   canvas.style.setProperty("--cal-banner-h", `${s.banner_height_cm || 3.7}cm`);
   canvas.style.setProperty("--cal-pic-w", `${s.banner_pic_width_cm || 4.15}cm`);
   canvas.style.setProperty("--cal-grid-h", `${s.grid_height_cm || 16.6}cm`);
@@ -171,10 +180,24 @@ function syncControlsFromSettings() {
   document.getElementById("paperSizeSelect").value = s.paper_size || "21x30.5cm";
   document.getElementById("calNameInput").value = s.calendar_name || "AKVP";
   document.getElementById("calSubInput").value = s.calendar_subtitle || "";
+  document.getElementById("tamilSubInput").value = s.tamil_sub_custom || "";
   document.getElementById("titleFontSelect").value = s.title_font || "Castellar";
+  document.getElementById("titleBoldBtn").classList.toggle("active", s.title_bold !== false);
+  document.getElementById("titleItalicBtn").classList.toggle("active", Boolean(s.title_italic));
   document.getElementById("bannerModeSelect").value = s.banner_mode || "color_sketch";
   document.getElementById("bannerFrameSelect").value = s.banner_frame || "matted";
   document.getElementById("logoSelect").value = s.logo_id || "gopuram";
+
+  const loc = s.location || { name: "சென்னை", lat: 13.0827, lon: 80.2707, tz_offset_min: 330 };
+  document.getElementById("locNameInput").value = loc.name || "சென்னை";
+  document.getElementById("locLatInput").value = loc.lat ?? 13.0827;
+  document.getElementById("locLonInput").value = loc.lon ?? 80.2707;
+  const pSel = document.getElementById("locPresetSelect");
+  const matchOpt = Array.from(pSel.options).find((o) => {
+    const pts = o.value.split("|");
+    return pts.length === 4 && Math.abs(parseFloat(pts[1]) - Number(loc.lat)) < 0.02 && Math.abs(parseFloat(pts[2]) - Number(loc.lon)) < 0.02;
+  });
+  pSel.value = matchOpt ? matchOpt.value : "custom";
 
   const sliders = [
     ["titlePtSlider", "valTitlePt", "title_font_pt", "pt"],
@@ -340,8 +363,9 @@ function renderMemoriesList() {
     info.title = "Click to jump to this month";
     const icoMeta = MEMORY_ICON_CHOICES.find((x) => x.id === (mem.icon_id || "auto"));
     const tag = mem.photo_id ? "Photo" : (icoMeta ? icoMeta.emoji : mem.category);
+    const occLabel = mem.category === "custom" ? (mem.custom_category || "Custom") : mem.category;
     info.innerHTML = `<div class="mem-title">${escapeHtml(mem.title)}</div>
-      <div class="mem-meta">${mName} ${mem.day} • ${tag} • ${mem.category}${yrTxt}</div>`;
+      <div class="mem-meta">${mName} ${mem.day} • ${tag} • ${escapeHtml(occLabel)}${yrTxt}</div>`;
     info.onclick = () => switchMonth(mem.month);
 
     const actions = document.createElement("div");
@@ -388,6 +412,8 @@ function startEditMemory(mem) {
   document.getElementById("memMonth").value = String(mem.month);
   document.getElementById("memDay").value = String(mem.day);
   document.getElementById("memCat").value = mem.category || "birthday";
+  document.getElementById("memCustomCatWrap").classList.toggle("hidden", mem.category !== "custom");
+  document.getElementById("memCustomCat").value = mem.custom_category || "";
   document.getElementById("memYearMode").value = mem.year ? "specific" : "recurring";
   state.selectedMemIcon = mem.icon_id || "auto";
   state.selectedMemPhotoId = mem.photo_id || "";
@@ -685,9 +711,80 @@ function bindEvents() {
     state.settings.calendar_subtitle = e.target.value;
     scheduleRender(220);
   };
+  document.getElementById("tamilSubInput").oninput = (e) => {
+    state.settings.tamil_sub_custom = e.target.value;
+    scheduleRender(220);
+  };
+  document.getElementById("tamilSubAutoBtn").onclick = () => {
+    state.settings.tamil_sub_custom = "";
+    document.getElementById("tamilSubInput").value = "";
+    scheduleRender(40);
+  };
   document.getElementById("titleFontSelect").onchange = (e) => {
     state.settings.title_font = e.target.value;
     scheduleRender(40);
+  };
+  document.getElementById("titleBoldBtn").onclick = () => {
+    state.settings.title_bold = (state.settings.title_bold === false);
+    document.getElementById("titleBoldBtn").classList.toggle("active", state.settings.title_bold);
+    applyLiveCssVars();
+    scheduleSaveSettings();
+  };
+  document.getElementById("titleItalicBtn").onclick = () => {
+    state.settings.title_italic = !state.settings.title_italic;
+    document.getElementById("titleItalicBtn").classList.toggle("active", Boolean(state.settings.title_italic));
+    applyLiveCssVars();
+    scheduleSaveSettings();
+  };
+
+  const applyCustomLocInputs = () => {
+    const cur = state.settings.location || { tz_offset_min: -new Date().getTimezoneOffset() };
+    state.settings.location = {
+      name: document.getElementById("locNameInput").value.trim() || "Custom",
+      lat: parseFloat(document.getElementById("locLatInput").value) || 13.0827,
+      lon: parseFloat(document.getElementById("locLonInput").value) || 80.2707,
+      tz_offset_min: cur.tz_offset_min ?? -new Date().getTimezoneOffset(),
+    };
+    document.getElementById("locPresetSelect").value = "custom";
+    scheduleRender(120);
+  };
+  document.getElementById("locPresetSelect").onchange = (e) => {
+    if (e.target.value === "custom") return;
+    const [nm, lt, ln, tz] = e.target.value.split("|");
+    state.settings.location = { name: nm, lat: parseFloat(lt), lon: parseFloat(ln), tz_offset_min: parseInt(tz, 10) };
+    document.getElementById("locNameInput").value = nm;
+    document.getElementById("locLatInput").value = lt;
+    document.getElementById("locLonInput").value = ln;
+    scheduleRender(40);
+  };
+  document.getElementById("locNameInput").oninput = applyCustomLocInputs;
+  document.getElementById("locLatInput").onchange = applyCustomLocInputs;
+  document.getElementById("locLonInput").onchange = applyCustomLocInputs;
+  document.getElementById("useGeoBtn").onclick = () => {
+    if (!navigator.geolocation) { alert("Geolocation not supported in this browser."); return; }
+    const btn = document.getElementById("useGeoBtn");
+    btn.textContent = "Locating...";
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const lat = Number(pos.coords.latitude.toFixed(4));
+      const lon = Number(pos.coords.longitude.toFixed(4));
+      const tzMin = -new Date().getTimezoneOffset();
+      let cityName = `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10`);
+        if (r.ok) {
+          const j = await r.json();
+          const a = j.address || {};
+          cityName = a.city || a.town || a.village || a.state_district || cityName;
+        }
+      } catch (_) {}
+      state.settings.location = { name: cityName, lat, lon, tz_offset_min: tzMin };
+      syncControlsFromSettings();
+      btn.textContent = "Use My Location";
+      scheduleRender(40);
+    }, (err) => {
+      btn.textContent = "Use My Location";
+      alert("Could not access GPS location: " + (err.message || "Permission denied"));
+    }, { timeout: 8000 });
   };
   document.getElementById("logoSelect").onchange = (e) => {
     state.settings.logo_id = e.target.value;
@@ -838,6 +935,10 @@ function bindEvents() {
     }
   };
 
+  document.getElementById("memCat").onchange = (e) => {
+    document.getElementById("memCustomCatWrap").classList.toggle("hidden", e.target.value !== "custom");
+  };
+
   document.getElementById("memoryForm").onsubmit = async (e) => {
     e.preventDefault();
     const title = document.getElementById("memTitle").value.trim();
@@ -845,6 +946,7 @@ function bindEvents() {
     const month = Math.max(1, Math.min(12, parseInt(document.getElementById("memMonth").value, 10)));
     const day = Math.max(1, Math.min(31, parseInt(document.getElementById("memDay").value, 10)));
     const category = document.getElementById("memCat").value;
+    const custom_category = category === "custom" ? document.getElementById("memCustomCat").value.trim() : "";
     const yearMode = document.getElementById("memYearMode").value;
     const year = yearMode === "specific" ? parseInt(state.settings.year || 2027, 10) : null;
     const icon_id = state.selectedMemIcon || "auto";
@@ -856,16 +958,17 @@ function bindEvents() {
       if (idx >= 0) {
         state.memories[idx] = {
           ...state.memories[idx],
-          title, month, day, category, year, icon_id, photo_id, photo_ver,
+          title, month, day, category, custom_category, year, icon_id, photo_id, photo_ver,
         };
       }
       resetMemoryForm();
     } else {
       state.memories.push({
         id: "mem_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        month, day, year, title, category, icon_id, photo_id, photo_ver,
+        month, day, year, title, category, custom_category, icon_id, photo_id, photo_ver,
       });
       document.getElementById("memTitle").value = "";
+      document.getElementById("memCustomCat").value = "";
     }
     state.activeMonth = month;
     document.querySelectorAll(".m-pill").forEach((btn) => {
@@ -915,6 +1018,52 @@ function bindEvents() {
       btn.textContent = "Download 12-Page PDF";
     }
   };
+
+  // Hand Tool: drag directly on preview banner picture to move pos_x / pos_y
+  const canvas = document.getElementById("calendarCanvas");
+  let handDrag = null;
+  canvas.addEventListener("pointerdown", (e) => {
+    const wrap = e.target.closest(".hero-portrait-wrap.hand-draggable");
+    if (!wrap) return;
+    e.preventDefault();
+    const m = wrap.dataset.month || String(getEffectiveMonthForBanner());
+    const cur = getMonthBannerAdjustment(m);
+    wrap.classList.add("is-dragging");
+    wrap.setPointerCapture(e.pointerId);
+    handDrag = {
+      wrap, m,
+      img: wrap.querySelector(".hero-portrait"),
+      startX: e.clientX, startY: e.clientY,
+      origX: cur.pos_x, origY: cur.pos_y, zoom: cur.zoom || 1.0,
+      rectW: Math.max(40, wrap.clientWidth), rectH: Math.max(40, wrap.clientHeight)
+    };
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!handDrag) return;
+    const dxPct = ((e.clientX - handDrag.startX) / handDrag.rectW) * 100;
+    const dyPct = ((e.clientY - handDrag.startY) / handDrag.rectH) * 100;
+    const nx = Math.max(0, Math.min(100, Math.round(handDrag.origX - dxPct)));
+    const ny = Math.max(0, Math.min(100, Math.round(handDrag.origY - dyPct)));
+    if (!state.settings.banner_adjustments) state.settings.banner_adjustments = {};
+    state.settings.banner_adjustments[handDrag.m] = { pos_x: nx, pos_y: ny, zoom: handDrag.zoom };
+    if (handDrag.img) {
+      handDrag.img.style.objectPosition = `${nx}% ${ny}%`;
+      handDrag.img.style.transformOrigin = `${nx}% ${ny}%`;
+    }
+    if (parseInt(handDrag.m, 10) === getEffectiveMonthForBanner()) {
+      document.getElementById("posXSlider").value = nx;
+      document.getElementById("valPosX").textContent = `${nx}%`;
+      document.getElementById("posYSlider").value = ny;
+      document.getElementById("valPosY").textContent = `${ny}%`;
+    }
+  });
+  window.addEventListener("pointerup", () => {
+    if (handDrag) {
+      handDrag.wrap.classList.remove("is-dragging");
+      handDrag = null;
+      scheduleSaveSettings();
+    }
+  });
 
   bindCropInteractions();
 }

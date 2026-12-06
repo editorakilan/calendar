@@ -31,23 +31,76 @@
       accent: "#B45309", accent_bright: "#F59E0B",
       banner_bg: "radial-gradient(ellipse at 65% 45%, #FFFBEB 0%, #FEF3C7 58%, #FDE68A 100%)",
       border: "#B45309"
+    },
+    royal_saffron: {
+      primary: "#9A3412", primary_dark: "#431407", primary_mid: "#EA580C",
+      accent: "#D97706", accent_bright: "#FBBF24",
+      banner_bg: "radial-gradient(ellipse at 65% 45%, #FFF7ED 0%, #FFEDD5 58%, #FED7AA 100%)",
+      border: "#C2410C"
+    },
+    peacock_teal: {
+      primary: "#0F766E", primary_dark: "#042F2E", primary_mid: "#0D9488",
+      accent: "#D97706", accent_bright: "#F59E0B",
+      banner_bg: "radial-gradient(ellipse at 65% 45%, #F0FDFA 0%, #CCFBF1 58%, #99F6E4 100%)",
+      border: "#0F766E"
+    },
+    indigo_silver: {
+      primary: "#312E81", primary_dark: "#1E1B4B", primary_mid: "#4338CA",
+      accent: "#64748B", accent_bright: "#CBD5E1",
+      banner_bg: "radial-gradient(ellipse at 65% 45%, #EEF2FF 0%, #E0E7FF 58%, #C7D2FE 100%)",
+      border: "#3730A3"
+    },
+    temple_bronze: {
+      primary: "#78350F", primary_dark: "#451A03", primary_mid: "#92400E",
+      accent: "#B45309", accent_bright: "#F59E0B",
+      banner_bg: "radial-gradient(ellipse at 65% 45%, #FFFBEB 0%, #FDE68A 58%, #FCD34D 100%)",
+      border: "#92400E"
+    },
+    rose_copper: {
+      primary: "#9D174D", primary_dark: "#500724", primary_mid: "#BE185D",
+      accent: "#C2410C", accent_bright: "#FB923C",
+      banner_bg: "radial-gradient(ellipse at 65% 45%, #FFF1F2 0%, #FFE4E6 58%, #FECDD3 100%)",
+      border: "#BE123C"
+    },
+    slate_platinum: {
+      primary: "#1E293B", primary_dark: "#0F172A", primary_mid: "#334155",
+      accent: "#0284C7", accent_bright: "#38BDF8",
+      banner_bg: "radial-gradient(ellipse at 65% 45%, #F8FAFC 0%, #F1F5F9 58%, #E2E8F0 100%)",
+      border: "#334155"
+    },
+    forest_olive: {
+      primary: "#365314", primary_dark: "#1A2E05", primary_mid: "#4D7C0F",
+      accent: "#CA8A04", accent_bright: "#FACC15",
+      banner_bg: "radial-gradient(ellipse at 65% 45%, #F7FEE7 0%, #ECFCCB 58%, #D9F99D 100%)",
+      border: "#3F6212"
     }
   };
 
   const PAPER_SIZES = {
     "21x30.5cm": ["21.0cm", "30.5cm", "0.40cm", "20.18cm", "29.66cm"],
     a4_portrait: ["21.0cm", "29.7cm", "0.40cm", "20.18cm", "28.86cm"],
-    a4_landscape: ["29.7cm", "21.0cm", "0.40cm", "28.88cm", "20.16cm"]
+    a4_landscape: ["29.7cm", "21.0cm", "0.40cm", "28.88cm", "20.16cm"],
+    letter_portrait: ["21.59cm", "27.94cm", "0.40cm", "20.75cm", "27.10cm"],
+    legal_portrait: ["21.59cm", "35.56cm", "0.40cm", "20.75cm", "34.72cm"],
+    a3_portrait: ["29.7cm", "42.0cm", "0.50cm", "28.66cm", "40.96cm"],
+    poster_12x18in: ["30.48cm", "45.72cm", "0.50cm", "29.44cm", "44.68cm"],
+    poster_20x30in: ["50.8cm", "76.2cm", "0.60cm", "49.50cm", "74.90cm"],
+    square_30cm: ["30.0cm", "30.0cm", "0.45cm", "29.06cm", "29.06cm"]
   };
 
+  const INDIC_FALLBACK = "'Nirmala UI', 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', 'Mangal', 'Latha', 'Tunga', 'Segoe UI', system-ui, sans-serif";
+
   const FONT_CSS_MAP = {
-    Castellar: "'Castellar', Georgia, 'Times New Roman', serif",
-    "Felix Titling": "'Felix Titling', Georgia, 'Times New Roman', serif",
-    Copperplate: "'Copperplate Gothic Bold', 'Copperplate', Georgia, serif",
-    Garamond: "'Garamond', Georgia, serif",
-    Georgia: "Georgia, 'Times New Roman', serif",
-    "Lucida Calligraphy": "'Lucida Calligraphy', cursive, Georgia, serif",
-    "Nirmala UI": "'Nirmala UI', 'Noto Sans Tamil', 'Segoe UI', sans-serif"
+    Castellar: `'Castellar', Georgia, 'Times New Roman', ${INDIC_FALLBACK}`,
+    "Felix Titling": `'Felix Titling', Georgia, 'Times New Roman', ${INDIC_FALLBACK}`,
+    Copperplate: `'Copperplate Gothic Bold', 'Copperplate', Georgia, ${INDIC_FALLBACK}`,
+    Garamond: `'Garamond', Georgia, ${INDIC_FALLBACK}`,
+    Georgia: `Georgia, 'Times New Roman', ${INDIC_FALLBACK}`,
+    "Times New Roman": `'Times New Roman', Georgia, ${INDIC_FALLBACK}`,
+    "Lucida Calligraphy": `'Lucida Calligraphy', cursive, Georgia, ${INDIC_FALLBACK}`,
+    "Nirmala UI": `'Nirmala UI', 'Latha', 'Mangal', 'Tunga', ${INDIC_FALLBACK}`,
+    "Universal Global & Indian Sans": INDIC_FALLBACK,
+    "Universal Global & Indian Serif": `'Nirmala UI', 'Noto Serif Tamil', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Kannada', 'Noto Serif Malayalam', 'Noto Serif Bengali', 'Noto Serif Gujarati', 'Latha', Georgia, 'Times New Roman', serif`
   };
 
   const WEEKDAYS = [
@@ -397,6 +450,11 @@
 
     const calName = (settings.calendar_name || "AKVP").trim() || "AKVP";
     const calSub = (settings.calendar_subtitle || "தமிழ் மாத காலண்டர்  •  TAMIL MONTHLY WALL CALENDAR").trim();
+    const tamilSubCustom = (settings.tamil_sub_custom || "").trim();
+    const heroSubLine = tamilSubCustom ? esc(tamilSubCustom) : `${mData.tamil_year} &nbsp;•&nbsp; ${mData.thiruvalluvar_year}`;
+    const locName = ((settings.location && settings.location.name) || "சென்னை").trim() || "சென்னை";
+    const isLatinTitle = /^[\x00-\x7F]+$/.test(calName);
+    const titleLs = isLatinTitle ? "2.5px" : "0px";
     const bannerSrc = resolveBannerSrc(mNum, settings, assetsStore);
     const logoHtml = resolveLogoHtml(settings, assetsStore);
 
@@ -410,8 +468,9 @@
       const imgStyle = `object-position: ${posX}% ${posY}%; transform: scale(${zoom}); transform-origin: ${posX}% ${posY}%;`;
       portraitHtml = `
         <div class="hero-right">
-          <div class="hero-portrait-wrap frame-${esc(frameCls)}">
-            <img class="hero-portrait" src="${bannerSrc}" alt="Banner ${mNum}" style="${imgStyle}">
+          <div class="hero-portrait-wrap frame-${esc(frameCls)} hand-draggable" data-month="${mNum}" title="Drag with Hand Tool to adjust picture position">
+            <img class="hero-portrait" src="${bannerSrc}" alt="Banner ${mNum}" style="${imgStyle}" draggable="false">
+            <div class="pic-hand-hint no-print">✥ Drag to move</div>
           </div>
         </div>`;
     }
@@ -425,14 +484,14 @@
               ${logoHtml}
               <div class="akvp-ornament">
                 <span class="orn-line"></span>
-                <span class="akvp-title">${esc(calName)}</span>
+                <span class="akvp-title" style="letter-spacing:${titleLs};">${esc(calName)}</span>
                 <span class="orn-line"></span>
               </div>
               <div class="brand-year-badge">${year}</div>
             </div>
             ${calSub ? `<div class="brand-en">${esc(calSub)}</div>` : ""}
             <div class="hero-tamil-sub">
-              ${mData.tamil_year} &nbsp;•&nbsp; ${mData.thiruvalluvar_year}
+              ${heroSubLine}
             </div>
           </div>
           ${portraitHtml}
@@ -448,7 +507,7 @@
             <div class="mm-ruthu">${mData.ruthu}</div>
           </div>
           <div class="mm-right">
-            <div class="mm-sun-title">${I.SVG_SUN(9)}<span>சூரிய உதயம் / அஸ்தமனம் (சென்னை)</span></div>
+            <div class="mm-sun-title">${I.SVG_SUN(9)}<span>சூரிய உதயம் / அஸ்தமனம் (${esc(locName)})</span></div>
             <div class="mm-sun-val">${sunStr}</div>
           </div>
         </div>
@@ -484,6 +543,8 @@
     const [pw, ph, pm, innerW, innerH] = PAPER_SIZES[settings.paper_size] || PAPER_SIZES["21x30.5cm"];
     const titleFont = FONT_CSS_MAP[settings.title_font] || FONT_CSS_MAP.Castellar;
     const titlePt = parseFloat(settings.title_font_pt || 31);
+    const titleWeight = settings.title_bold !== false ? "900" : "500";
+    const titleStyle = settings.title_italic ? "italic" : "normal";
     const bannerH = parseFloat(settings.banner_height_cm || 3.7);
     const bannerPicW = parseFloat(settings.banner_pic_width_cm || 4.15);
     const gridH = parseFloat(settings.grid_height_cm || 16.6);
@@ -520,7 +581,8 @@
 .orn-line { width: 1.15cm; height: 1.2pt; background: linear-gradient(90deg, rgba(180,83,9,0) 0%, ${th.accent} 50%, rgba(180,83,9,0) 100%); }
 .akvp-title {
   font-family: var(--cal-title-font, ${titleFont});
-  font-size: var(--cal-title-pt, ${titlePt}pt); font-weight: 900; letter-spacing: 3.5px; line-height: 1;
+  font-size: var(--cal-title-pt, ${titlePt}pt); font-weight: var(--cal-title-weight, ${titleWeight}); font-style: var(--cal-title-style, ${titleStyle});
+  line-height: 1.18; padding: 0.04em 0.12em;
   background: linear-gradient(180deg, ${th.primary_dark} 0%, ${th.primary_mid} 55%, ${th.accent} 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 1px 1px rgba(0,0,0,0.22)); white-space: nowrap;
@@ -528,25 +590,29 @@
 .brand-en { font-size: 7pt; font-weight: 800; letter-spacing: 1px; color: ${th.primary_dark}; margin-top: 0.06cm; }
 .hero-tamil-sub { font-size: 6.9pt; font-weight: 700; color: ${th.primary_dark}; margin-top: 0.1cm; background: rgba(255,255,255,0.68); padding: 0.035cm 0.2cm; border-radius: 10px; border: 0.5pt solid rgba(180,83,9,0.35); }
 .hero-right { width: var(--cal-pic-w, ${bannerPicW}cm); height: calc(var(--cal-banner-h, ${bannerH}cm) - 0.28cm); display: flex; align-items: center; justify-content: center; z-index: 2; flex-shrink: 0; }
-.hero-portrait-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.hero-portrait-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+.hero-portrait-wrap.hand-draggable { cursor: grab; user-select: none; touch-action: none; }
+.hero-portrait-wrap.hand-draggable.is-dragging { cursor: grabbing; }
+.pic-hand-hint { position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.72); color: #fde68a; font-size: 8.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.15s; white-space: nowrap; }
+.hero-portrait-wrap.hand-draggable:hover .pic-hand-hint, .hero-portrait-wrap.hand-draggable.is-dragging .pic-hand-hint { opacity: 1; }
 .hero-portrait-wrap.frame-matted { padding: 0.05cm; background: linear-gradient(135deg, ${th.accent_bright} 0%, ${th.primary} 50%, ${th.accent_bright} 100%); border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.24); }
 .hero-portrait-wrap.frame-matted .hero-portrait { border-radius: 6px; border: 1pt solid #FFFDF8; }
 .hero-portrait-wrap.frame-arch { padding: 0.05cm; background: linear-gradient(135deg, ${th.accent_bright} 0%, ${th.primary} 100%); border-radius: 50% 50% 8px 8px; }
 .hero-portrait-wrap.frame-arch .hero-portrait { border-radius: 48% 48% 6px 6px; border: 1pt solid #FFFDF8; }
 .hero-portrait-wrap.frame-soft .hero-portrait { border-radius: 10px; }
 .hero-portrait { width: 100%; height: 100%; object-fit: cover; display: block; }
-.month-meta-bar { height: 0.92cm; display: flex; align-items: center; justify-content: space-between; padding: 0.05cm 0.28cm; background: linear-gradient(135deg, ${th.primary_dark} 0%, ${th.primary_mid} 65%, ${th.primary} 100%); color: #FFFFFF; border-top: 1.2pt solid ${th.accent_bright}; }
-.mm-left { display: flex; align-items: baseline; gap: 0.12cm; }
-.mm-en { font-size: 13pt; font-weight: 900; letter-spacing: 0.7px; color: #FFFFFF; }
-.mm-dot { font-size: 11pt; color: #FDE68A; }
-.mm-ta { font-size: 11.5pt; font-weight: 800; color: #FEF3C7; }
-.mm-center { text-align: center; line-height: 1.2; }
-.mm-tspan { font-size: 8.3pt; font-weight: 700; color: #FFFFFF; }
-.mm-tspan-en { font-size: 6.9pt; font-weight: 400; color: #FCE7F3; }
-.mm-ruthu { font-size: 6.6pt; color: #FDE68A; }
-.mm-right { text-align: right; background: rgba(0,0,0,0.22); padding: 0.045cm 0.13cm; border-radius: 3px; border: 0.5pt solid rgba(253,230,138,0.45); }
-.mm-sun-title { font-size: 5.7pt; font-weight: 700; color: #FDE68A; display: flex; align-items: center; justify-content: flex-end; gap: 0.05cm; }
-.mm-sun-val { font-size: 5.7pt; color: #FFFFFF; margin-top: 0.02cm; }
+.month-meta-bar { min-height: 0.92cm; display: flex; align-items: center; justify-content: space-between; gap: 0.16cm; padding: 0.055cm 0.22cm; background: linear-gradient(135deg, ${th.primary_dark} 0%, ${th.primary_mid} 65%, ${th.primary} 100%); color: #FFFFFF; border-top: 1.2pt solid ${th.accent_bright}; }
+.mm-left { display: flex; align-items: baseline; gap: 0.10cm; flex-shrink: 0; white-space: nowrap; }
+.mm-en { font-size: 11.6pt; font-weight: 900; letter-spacing: 0.5px; color: #FFFFFF; }
+.mm-dot { font-size: 10pt; color: #FDE68A; }
+.mm-ta { font-size: 10.4pt; font-weight: 800; color: #FEF3C7; white-space: nowrap; }
+.mm-center { flex: 1; min-width: 0; text-align: center; line-height: 1.24; }
+.mm-tspan { font-size: 7.3pt; font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-tspan-en { font-size: 6.4pt; font-weight: 400; color: #FCE7F3; }
+.mm-ruthu { font-size: 6.3pt; color: #FDE68A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-right { flex-shrink: 0; white-space: nowrap; text-align: right; background: rgba(0,0,0,0.22); padding: 0.04cm 0.12cm; border-radius: 3px; border: 0.5pt solid rgba(253,230,138,0.45); }
+.mm-sun-title { font-size: 5.5pt; font-weight: 700; color: #FDE68A; display: flex; align-items: center; justify-content: flex-end; gap: 0.05cm; white-space: nowrap; }
+.mm-sun-val { font-size: 5.25pt; color: #FFFFFF; margin-top: 0.02cm; white-space: nowrap; }
 .grid-section { height: var(--cal-grid-h, ${gridH}cm); padding: 0.09cm 0.14cm 0.07cm 0.14cm; overflow: hidden; }
 .cal-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
 .cal-table tbody tr { height: 14.28%; }

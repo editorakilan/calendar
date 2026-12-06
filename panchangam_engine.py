@@ -250,9 +250,39 @@ def compute_easter(year):
     day = ((h + l - 7 * m + 114) % 31) + 1
     return datetime.date(year, month, day)
 
-def compute_year_panchangam(year: int):
+def _apply_location_to_year_data(data, year: int, loc: dict):
+    if not loc:
+        return data
+    lat = float(loc.get("lat", LAT))
+    lon = float(loc.get("lon", LON))
+    tz_min = int(loc.get("tz_offset_min", 330))
+    if abs(lat - LAT) < 0.05 and abs(lon - LON) < 0.05 and tz_min == 330:
+        return data
+    import copy
+    out = copy.deepcopy(data)
+    obs = astronomy.Observer(lat, lon, 0.0)
+    tz_delta = datetime.timedelta(minutes=tz_min)
+    for m_num in range(1, 13):
+        m_obj = out.get(str(m_num))
+        if not m_obj:
+            continue
+        recs = m_obj["days"]
+        new_samples = []
+        for idx in (0, 14, len(recs) - 1):
+            d_num = recs[idx]["day"]
+            u0 = datetime.datetime(year, m_num, d_num, 0, 0) - tz_delta
+            t0 = astronomy.Time.Make(u0.year, u0.month, u0.day, u0.hour, u0.minute, 0)
+            sr = astronomy.SearchRiseSet(astronomy.Body.Sun, obs, astronomy.Direction.Rise, t0, 1.0)
+            ss = astronomy.SearchRiseSet(astronomy.Body.Sun, obs, astronomy.Direction.Set, sr or t0, 1.0)
+            sr_s = (sr.Utc() + tz_delta).strftime("%I:%M %p").lstrip("0") if sr else recs[idx]["sunrise"]
+            ss_s = (ss.Utc() + tz_delta).strftime("%I:%M %p").lstrip("0") if ss else recs[idx]["sunset"]
+            new_samples.append(f"{d_num}: {sr_s} / {ss_s}")
+        m_obj["sun_samples"] = new_samples
+    return out
+
+def compute_year_panchangam(year: int, loc=None):
     if year in _MEM_CACHE:
-        return _MEM_CACHE[year]
+        return _apply_location_to_year_data(_MEM_CACHE[year], year, loc)
 
     # For 2027, use our pre-verified panchangam_2027.json if present (has curated Govt holidays)
     if year == 2027:
@@ -263,13 +293,13 @@ def compute_year_panchangam(year: int):
                 if isinstance(m_obj, dict):
                     m_obj.setdefault("year", 2027)
             _MEM_CACHE[2027] = data
-            return data
+            return _apply_location_to_year_data(data, year, loc)
 
     cache_file = CACHE_DIR / f"panchangam_{year}.json"
     if cache_file.exists():
         data = json.loads(cache_file.read_text(encoding="utf-8"))
         _MEM_CACHE[year] = data
-        return data
+        return _apply_location_to_year_data(data, year, loc)
 
     # Compute Tamil month start dates from Dec (year-1) through Dec (year)
     approx_map = [
@@ -627,7 +657,7 @@ def compute_year_panchangam(year: int):
 
     cache_file.write_text(json.dumps(months_meta, ensure_ascii=False), encoding="utf-8")
     _MEM_CACHE[year] = months_meta
-    return months_meta
+    return _apply_location_to_year_data(months_meta, year, loc)
 
 if __name__ == "__main__":
     import time

@@ -110,29 +110,45 @@
     return 23.85709233 + (5028.796195 * T + 1.1054348 * T * T) / 3600.0;
   }
 
-  function makeIstTime(y, m, d, hr, mn) {
-    const utcMs = Date.UTC(y, m - 1, d, hr, mn, 0) - IST_MS;
-    return Astronomy.MakeTime(new Date(utcMs));
-  }
-
-  function toIstParts(astroTime) {
-    const istDate = new Date(astroTime.date.getTime() + IST_MS);
+  function getLocParams(loc) {
+    const l = loc || {};
     return {
-      year: istDate.getUTCFullYear(),
-      month: istDate.getUTCMonth() + 1,
-      day: istDate.getUTCDate(),
-      hour: istDate.getUTCHours(),
-      minute: istDate.getUTCMinutes(),
-      ymdKey: `${istDate.getUTCFullYear()}-${String(istDate.getUTCMonth() + 1).padStart(2, "0")}-${String(istDate.getUTCDate()).padStart(2, "0")}`
+      name: (l.name || "சென்னை").trim() || "சென்னை",
+      lat: Number.isFinite(Number(l.lat)) ? Number(l.lat) : 13.0827,
+      lon: Number.isFinite(Number(l.lon)) ? Number(l.lon) : 80.2707,
+      tzMin: Number.isFinite(Number(l.tz_offset_min)) ? Number(l.tz_offset_min) : 330
     };
   }
 
-  function fmtIst(astroTime) {
-    const p = toIstParts(astroTime);
+  function makeLocalTime(y, m, d, hr, mn, tzMs) {
+    const utcMs = Date.UTC(y, m - 1, d, hr, mn, 0) - tzMs;
+    return Astronomy.MakeTime(new Date(utcMs));
+  }
+
+  function toLocalParts(astroTime, tzMs) {
+    const dt = new Date(astroTime.date.getTime() + tzMs);
+    return {
+      year: dt.getUTCFullYear(),
+      month: dt.getUTCMonth() + 1,
+      day: dt.getUTCDate(),
+      hour: dt.getUTCHours(),
+      minute: dt.getUTCMinutes()
+    };
+  }
+
+  function fmtLocalTime(astroTime, tzMs) {
+    const p = toLocalParts(astroTime, tzMs);
     const ap = p.hour >= 12 ? "PM" : "AM";
     let h12 = p.hour % 12;
     if (h12 === 0) h12 = 12;
     return `${h12}:${String(p.minute).padStart(2, "0")} ${ap}`;
+  }
+
+  function getSrSs(obs, y, m, d, tzMs) {
+    const t0 = makeLocalTime(y, m, d, 0, 0, tzMs);
+    const sr = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, 1, t0, 1.0);
+    const ss = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, sr, 1.0);
+    return [sr, ss];
   }
 
   function dayDiff(y1, m1, d1, y2, m2, d2) {
@@ -141,8 +157,8 @@
     return Math.round((t1 - t2) / 86400000);
   }
 
-  function tamilTimePhrase(astroTime, refY, refM, refD) {
-    const p = toIstParts(astroTime);
+  function tamilTimePhrase(astroTime, refY, refM, refD, tzMs) {
+    const p = toLocalParts(astroTime, tzMs);
     const diff = dayDiff(p.year, p.month, p.day, refY, refM, refD);
     let dayLbl;
     if (diff === -1) dayLbl = "நேற்று";
@@ -202,15 +218,8 @@
     return null;
   }
 
-  function getSrSs(obs, y, m, d) {
-    const t0 = makeIstTime(y, m, d, 0, 0);
-    const sr = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, 1, t0, 1.0);
-    const ss = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, sr, 1.0);
-    return [sr, ss];
-  }
-
-  function computeSankrantiDate(obs, approxY, approxM, approxD, targetDeg) {
-    const tBase = makeIstTime(approxY, approxM, approxD, 0, 0).AddDays(-5.0);
+  function computeSankrantiDate(obs, approxY, approxM, approxD, targetDeg, tzMs) {
+    const tBase = makeLocalTime(approxY, approxM, approxD, 0, 0, tzMs).AddDays(-5.0);
     for (let off = 0; off < 12; off++) {
       const t1 = tBase.AddDays(off);
       const t2 = tBase.AddDays(off + 1);
@@ -224,9 +233,9 @@
           if (dm < 0) lo = mid; else hi = mid;
         }
         const ts = t1.AddDays((lo + hi) / 2.0);
-        const p = toIstParts(ts);
-        const [, ss] = getSrSs(obs, p.year, p.month, p.day);
-        if (ts.date.getTime() <= ss.date.getTime()) {
+        const p = toLocalParts(ts, tzMs);
+        const [, ss] = getSrSs(obs, p.year, p.month, p.day, tzMs);
+        if (ss && ts.date.getTime() <= ss.date.getTime()) {
           return new Date(Date.UTC(p.year, p.month - 1, p.day));
         }
         return new Date(Date.UTC(p.year, p.month - 1, p.day + 1));
@@ -257,24 +266,48 @@
     return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
   }
 
-  function computeYearPanchangam(year) {
+  function computeYearPanchangam(year, loc) {
     year = Math.max(1900, Math.min(2100, parseInt(year, 10) || 2027));
-    if (year === 2027 && global.PRELOADED_2027) {
-      return global.PRELOADED_2027;
-    }
-    if (MEM_CACHE[year]) return MEM_CACHE[year];
+    const lp = getLocParams(loc);
+    const tzMs = lp.tzMin * 60 * 1000;
+    const obs = new Astronomy.Observer(lp.lat, lp.lon, 0.0);
+    const isDefaultChennai = Math.abs(lp.lat - 13.0827) < 0.05 && Math.abs(lp.lon - 80.2707) < 0.05 && lp.tzMin === 330;
 
-    const lsKey = `akvp_panchangam_v1_${year}`;
+    if (year === 2027 && global.PRELOADED_2027) {
+      if (isDefaultChennai) return global.PRELOADED_2027;
+      const locKey27 = `2027_${lp.lat.toFixed(2)}_${lp.lon.toFixed(2)}_${lp.tzMin}`;
+      if (MEM_CACHE[locKey27]) return MEM_CACHE[locKey27];
+      const cloned = JSON.parse(JSON.stringify(global.PRELOADED_2027));
+      for (let mm = 1; mm <= 12; mm++) {
+        const mObj = cloned[String(mm)];
+        const recs = mObj.days;
+        const sampleIdxs = [0, 14, recs.length - 1];
+        const newSamples = [];
+        for (const i of sampleIdxs) {
+          const [sr, ss] = getSrSs(obs, 2027, mm, recs[i].day, tzMs);
+          const srs = sr ? fmtLocalTime(sr, tzMs) : recs[i].sunrise;
+          const sss = ss ? fmtLocalTime(ss, tzMs) : recs[i].sunset;
+          newSamples.push(`${recs[i].day}: ${srs} / ${sss}`);
+        }
+        mObj.sun_samples = newSamples;
+      }
+      MEM_CACHE[locKey27] = cloned;
+      return cloned;
+    }
+
+    const cacheKey = `${year}_${lp.lat.toFixed(2)}_${lp.lon.toFixed(2)}_${lp.tzMin}`;
+    if (MEM_CACHE[cacheKey]) return MEM_CACHE[cacheKey];
+
+    const lsKey = `akvp_panchangam_v2_${cacheKey}`;
     try {
       const cached = global.localStorage && global.localStorage.getItem(lsKey);
       if (cached) {
         const parsed = JSON.parse(cached);
-        MEM_CACHE[year] = parsed;
+        MEM_CACHE[cacheKey] = parsed;
         return parsed;
       }
     } catch (_) {}
 
-    const obs = new Astronomy.Observer(LAT, LON, 0.0);
     const approxMap = [
       [year - 1, 12, 15, 240, "மார்கழி", "Margazhi"],
       [year, 1, 14, 270, "தை", "Thai"],
@@ -291,7 +324,7 @@
       [year, 12, 16, 240, "மார்கழி", "Margazhi"]
     ];
     const tamilStarts = approxMap.map(([ay, am, ad, deg, nta, nen]) => [
-      computeSankrantiDate(obs, ay, am, ad, deg), nta, nen
+      computeSankrantiDate(obs, ay, am, ad, deg, tzMs), nta, nen
     ]);
 
     function getTdate(utcDate) {
@@ -316,22 +349,22 @@
     const tYrStart = Astronomy.MakeTime(new Date(Date.UTC(year, 0, 1, 0, 0, 0)));
     try {
       let se = Astronomy.SearchGlobalSolarEclipse(tYrStart);
-      while (se && toIstParts(se.peak).year === year) {
-        const p = toIstParts(se.peak);
+      while (se && toLocalParts(se.peak, tzMs).year === year) {
+        const p = toLocalParts(se.peak, tzMs);
         const kind = se.kind === "total" ? "முழு" : (se.kind === "annular" ? "கங்கண" : "பகுதி");
         (eclipsesByMonth[p.month] = eclipsesByMonth[p.month] || []).push(
-          `${String(p.day).padStart(2, "0")} ${TA_MONTHS[p.month].slice(0, 3)}: ${kind} சூரிய கிரகணம் (${fmtIst(se.peak)} IST)`
+          `${String(p.day).padStart(2, "0")} ${TA_MONTHS[p.month].slice(0, 3)}: ${kind} சூரிய கிரகணம் (${fmtLocalTime(se.peak, tzMs)})`
         );
         se = Astronomy.NextGlobalSolarEclipse(se.peak);
       }
     } catch (_) {}
     try {
       let le = Astronomy.SearchLunarEclipse(tYrStart);
-      while (le && toIstParts(le.peak).year === year) {
-        const p = toIstParts(le.peak);
+      while (le && toLocalParts(le.peak, tzMs).year === year) {
+        const p = toLocalParts(le.peak, tzMs);
         const kind = le.kind === "total" ? "முழு" : (le.kind === "partial" ? "பகுதி" : "மங்கல்");
         (eclipsesByMonth[p.month] = eclipsesByMonth[p.month] || []).push(
-          `${String(p.day).padStart(2, "0")} ${TA_MONTHS[p.month].slice(0, 3)}: ${kind} சந்திர கிரகணம் (${fmtIst(le.peak)} IST)`
+          `${String(p.day).padStart(2, "0")} ${TA_MONTHS[p.month].slice(0, 3)}: ${kind} சந்திர கிரகணம் (${fmtLocalTime(le.peak, tzMs)})`
         );
         le = Astronomy.NextLunarEclipse(le.peak);
       }
@@ -347,12 +380,14 @@
     while (cur.getTime() <= endMs) {
       const y = cur.getUTCFullYear(), m = cur.getUTCMonth() + 1, d = cur.getUTCDate();
       const iso = utcYmd(cur);
-      const [sr, ss] = getSrSs(obs, y, m, d);
+      const [srRaw, ssRaw] = getSrSs(obs, y, m, d, tzMs);
+      const sr = srRaw || makeLocalTime(y, m, d, 6, 0, tzMs);
+      const ss = ssRaw || makeLocalTime(y, m, d, 18, 0, tzMs);
       const [tSr, nSr, rSr] = astroState(sr);
       const [tSs, nSs] = astroState(ss);
-      const [tAft] = astroState(makeIstTime(y, m, d, 13, 30));
-      const [tEve] = astroState(makeIstTime(y, m, d, 20, 30));
-      const [tMid] = astroState(makeIstTime(y, m, d, 23, 30));
+      const [tAft] = astroState(makeLocalTime(y, m, d, 13, 30, tzMs));
+      const [tEve] = astroState(makeLocalTime(y, m, d, 20, 30, tzMs));
+      const [tMid] = astroState(makeLocalTime(y, m, d, 23, 30, tzMs));
 
       const [tmTa, tmEn, td] = getTdate(cur);
       const sunWkday = cur.getUTCDay(); // 0=Sun..6=Sat
@@ -364,7 +399,7 @@
       const tEnd = findCrossing(sr, tSr % 30, tithiVal, 30.0);
       let tithiSpan = "";
       if (tStart && tEnd) {
-        tithiSpan = `${tamilTimePhrase(tStart, y, m, d)} முதல்\n${tamilTimePhrase(tEnd, y, m, d)} வரை`;
+        tithiSpan = `${tamilTimePhrase(tStart, y, m, d, tzMs)} முதல்\n${tamilTimePhrase(tEnd, y, m, d, tzMs)} வரை`;
       }
 
       rawDays.push({
@@ -517,8 +552,8 @@
         tamil_month: x.tmTa,
         tamil_month_en: x.tmEn,
         tamil_day: x.td,
-        sunrise: fmtIst(x.sr),
-        sunset: fmtIst(x.ss),
+        sunrise: fmtLocalTime(x.sr, tzMs),
+        sunset: fmtLocalTime(x.ss, tzMs),
         tithi_num: x.tSr,
         tithi_ta: TITHIS_TA[x.tSr],
         tithi_span: x.tithiSpan,
@@ -574,7 +609,7 @@
       };
     }
 
-    MEM_CACHE[year] = monthsMeta;
+    MEM_CACHE[cacheKey] = monthsMeta;
     try {
       if (global.localStorage) global.localStorage.setItem(lsKey, JSON.stringify(monthsMeta));
     } catch (_) {}

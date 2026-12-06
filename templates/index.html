@@ -55,17 +55,33 @@
               <option value="21x30.5cm">Portrait Wall (21.0 × 30.5 cm)</option>
               <option value="a4_portrait">A4 Portrait (21.0 × 29.7 cm)</option>
               <option value="a4_landscape">A4 Landscape (29.7 × 21.0 cm)</option>
+              <option value="letter_portrait">US Letter Portrait (8.5 × 11 in)</option>
+              <option value="legal_portrait">US Legal Portrait (8.5 × 14 in)</option>
+              <option value="a3_portrait">A3 Poster Portrait (29.7 × 42.0 cm)</option>
+              <option value="poster_12x18in">Wall Poster (12 × 18 in)</option>
+              <option value="poster_20x30in">Large Wall Poster (20 × 30 in)</option>
+              <option value="square_30cm">Square Wall (30 × 30 cm)</option>
             </select>
           </div>
 
           <div class="ctrl-group">
-            <label class="ctrl-label" for="calNameInput">Calendar Title / Name</label>
-            <input type="text" id="calNameInput" class="ctrl-input" maxlength="40" value="AKVP" placeholder="e.g., AKVP">
+            <label class="ctrl-label" for="calNameInput">Calendar Title (All Global &amp; Indian Languages)</label>
+            <input type="text" id="calNameInput" class="ctrl-input" maxlength="60" value="AKVP"
+                   placeholder="AKVP / தமிழ் / हिन्दी / తెలుగు / ಕನ್ನಡ / മലയാളം / English...">
           </div>
 
           <div class="ctrl-group">
             <label class="ctrl-label" for="calSubInput">Banner Subtitle</label>
             <input type="text" id="calSubInput" class="ctrl-input" maxlength="100">
+          </div>
+
+          <div class="ctrl-group">
+            <div class="row-between">
+              <label class="ctrl-label" for="tamilSubInput" style="margin:0;">Year / Samvatsara Line</label>
+              <button type="button" id="tamilSubAutoBtn" class="chip" style="padding:1px 7px;font-size:10px;">Reset to Auto</button>
+            </div>
+            <input type="text" id="tamilSubInput" class="ctrl-input" maxlength="120"
+                   placeholder="Auto (e.g., பராபவ வருடம் • திருவள்ளுவர் ஆண்டு)">
           </div>
 
           <div class="ctrl-row">
@@ -74,8 +90,45 @@
               <select id="titleFontSelect" class="ctrl-input"></select>
             </div>
             <div class="ctrl-group half">
-              <label class="ctrl-label">Title Size <span id="valTitlePt" class="val-tag">31pt</span></label>
-              <input type="range" id="titlePtSlider" min="16" max="44" step="0.5" value="31">
+              <label class="ctrl-label">Style &amp; Size <span id="valTitlePt" class="val-tag">31pt</span></label>
+              <div class="style-toggle-row">
+                <button type="button" id="titleBoldBtn" class="style-btn active" title="Bold Title"><b>B</b></button>
+                <button type="button" id="titleItalicBtn" class="style-btn" title="Italic Title"><i>I</i></button>
+                <input type="range" id="titlePtSlider" min="16" max="54" step="0.5" value="31">
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-box" style="margin-bottom:13px;">
+            <div class="row-between" style="margin-bottom:6px;">
+              <div class="sub-box-title" style="margin:0;">Sunrise / Sunset Location</div>
+              <button type="button" id="useGeoBtn" class="btn-primary-sm">Use My Location</button>
+            </div>
+            <select id="locPresetSelect" class="ctrl-input" style="margin-bottom:6px;">
+              <option value="சென்னை|13.0827|80.2707|330">Chennai (சென்னை)</option>
+              <option value="மதுரை|9.9252|78.1198|330">Madurai (மதுரை)</option>
+              <option value="கோயம்புத்தூர்|11.0168|76.9558|330">Coimbatore (கோயம்புத்தூர்)</option>
+              <option value="திருச்சி|10.7905|78.7047|330">Trichy (திருச்சி)</option>
+              <option value="சேலம்|11.6643|78.1460|330">Salem (சேலம்)</option>
+              <option value="திருநெல்வேலி|8.7139|77.7567|330">Tirunelveli (திருநெல்வேலி)</option>
+              <option value="தஞ்சாவூர்|10.7870|79.1378|330">Thanjavur (தஞ்சாவூர்)</option>
+              <option value="பெங்களூரு|12.9716|77.5946|330">Bengaluru (பெங்களூரு)</option>
+              <option value="மும்பை|19.0760|72.8777|330">Mumbai (மும்பை)</option>
+              <option value="டெல்லி|28.6139|77.2090|330">New Delhi (டெல்லி)</option>
+              <option value="யாழ்ப்பாணம்|9.6615|80.0255|330">Jaffna (யாழ்ப்பாணம்)</option>
+              <option value="சிங்கப்பூர்|1.3521|103.8198|480">Singapore (சிங்கப்பூர்)</option>
+              <option value="கோலாலம்பூர்|3.1390|101.6869|480">Kuala Lumpur (கோலாலம்பூர்)</option>
+              <option value="துபாய்|25.2048|55.2708|240">Dubai (துபாய்)</option>
+              <option value="லண்டன்|51.5074|-0.1278|0">London (லண்டன்)</option>
+              <option value="நியூயார்க்|40.7128|-74.0060|-300">New York (நியூயார்க்)</option>
+              <option value="டொராண்டோ|43.6532|-79.3832|-300">Toronto (டொராண்டோ)</option>
+              <option value="சிட்னி|-33.8688|151.2093|600">Sydney (சிட்னி)</option>
+              <option value="custom">Custom Location...</option>
+            </select>
+            <div class="ctrl-row">
+              <input type="text" id="locNameInput" class="ctrl-input" placeholder="City name" style="flex:1.4;">
+              <input type="number" id="locLatInput" class="ctrl-input" step="0.01" placeholder="Lat" style="flex:1;">
+              <input type="number" id="locLonInput" class="ctrl-input" step="0.01" placeholder="Lon" style="flex:1;">
             </div>
           </div>
 
@@ -119,7 +172,7 @@
           </div>
 
           <div class="sub-box">
-            <div class="sub-box-title">Adjust Picture Position &amp; Zoom (<span id="posMonthLabel">Jan</span>)</div>
+            <div class="sub-box-title">Hand Tool &amp; Position (<span id="posMonthLabel">Jan</span>) — Drag photo on preview!</div>
             <div class="ctrl-group">
               <label class="ctrl-label">Horizontal Position (X) <span id="valPosX" class="val-tag">50%</span></label>
               <input type="range" id="posXSlider" min="0" max="100" step="1" value="50">
@@ -239,6 +292,7 @@
                   <option value="anniversary">Anniversary</option>
                   <option value="memorial">Memorial / Remembrance</option>
                   <option value="celebration">Celebration / Family</option>
+                  <option value="custom">Custom Occasion...</option>
                 </select>
               </div>
               <div class="ctrl-group half">
@@ -248,6 +302,10 @@
                   <option value="specific">Selected Year Only</option>
                 </select>
               </div>
+            </div>
+            <div id="memCustomCatWrap" class="ctrl-group hidden">
+              <label class="ctrl-label" for="memCustomCat">Custom Occasion Name</label>
+              <input type="text" id="memCustomCat" class="ctrl-input" maxlength="40" placeholder="e.g., Housewarming, 60th Birthday, Baby Shower">
             </div>
 
             <div class="ctrl-group">
