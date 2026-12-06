@@ -1,0 +1,9 @@
+{
+  "name": "AKVP Tamil Monthly Calendar Studio",
+  "short_name": "AKVP Calendar",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#7c131d",
+  "description": "Tamil Monthly Wall Calendar Generator (1900-2100) with custom portraits and family memories"
+}
