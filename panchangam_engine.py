@@ -130,6 +130,7 @@ RUTHU_BY_MONTH = {
 GOOD_MUH_NAKS = {1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 19, 21, 22, 23, 26, 27}
 GOOD_MUH_TITHIS_VALAR = {2, 3, 5, 6, 7, 10, 11, 12, 13}
 GOOD_MUH_TITHIS_THEI = {17, 18, 20, 21, 22, 25, 26, 27, 28}
+CHATURTHI_MUH_NAKS = {4, 5, 8, 12, 13, 21, 22, 27}
 
 def lahiri(t):
     T = t.tt / 36525.0
@@ -303,7 +304,7 @@ def compute_year_panchangam(year: int, loc=None):
             _MEM_CACHE[2027] = data
             return _apply_location_to_year_data(data, year, loc)
 
-    cache_file = CACHE_DIR / f"panchangam_v2_{year}.json"
+    cache_file = CACHE_DIR / f"panchangam_v3_{year}.json"
     if cache_file.exists():
         data = json.loads(cache_file.read_text(encoding="utf-8"))
         _MEM_CACHE[year] = data
@@ -514,6 +515,9 @@ def compute_year_panchangam(year: int, loc=None):
                     if ni_c in MARANA_YOGAM[sun_wkday] or ni_c not in GOOD_MUH_NAKS:
                         continue
                     if ti_c in GOOD_MUH_TITHIS_VALAR:
+                        muhurtham = "V"
+                        break
+                    if ti_c == 4 and ni_c in CHATURTHI_MUH_NAKS and (ni_c in AMRITA_YOGAM[sun_wkday] or sun_wkday == 4):
                         muhurtham = "V"
                         break
                     if ti_c in GOOD_MUH_TITHIS_THEI:

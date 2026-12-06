@@ -255,7 +255,11 @@ function syncControlsFromSettings() {
   for (const [elId, lblId, key, unit] of sliders) {
     const val = s[key] ?? LAYOUT_DEFAULTS[key];
     document.getElementById(elId).value = val;
-    document.getElementById(lblId).textContent = `${val}${unit}`;
+    const lblEl = document.getElementById(lblId);
+    if (lblEl) {
+      if (lblEl.tagName === "INPUT") lblEl.value = val;
+      else lblEl.textContent = `${val}${unit}`;
+    }
   }
 
   document.querySelectorAll(".year-preset").forEach((btn) => {
@@ -361,7 +365,8 @@ function renderPlacedLogosList() {
       </div>
       <div class="dyn-row">
         <span style="font-size:10.5px;color:#cbd5e1;">Size</span>
-        <input type="range" class="pl-sz" min="0.4" max="3.5" step="0.05" value="${item.size_cm ?? 0.9}" style="flex:1;">
+        <input type="range" class="pl-sz" min="0.3" max="8.0" step="0.05" value="${item.size_cm ?? 0.9}" style="flex:1;">
+        <input type="number" class="ctrl-input pl-sz-num" min="0.3" max="8.0" step="0.05" value="${item.size_cm ?? 0.9}" style="width:52px;padding:3px 4px;">
         <span style="font-size:10.5px;color:#cbd5e1;">X</span>
         <input type="number" class="ctrl-input pl-x" min="0" max="100" value="${Math.round(item.x ?? 8)}" style="width:52px;padding:3px 4px;">
         <span style="font-size:10.5px;color:#cbd5e1;">Y</span>
@@ -380,6 +385,15 @@ function renderPlacedLogosList() {
     };
     card.querySelector(".pl-sz").oninput = (e) => {
       item.size_cm = parseFloat(e.target.value);
+      const sn = card.querySelector(".pl-sz-num");
+      if (sn) sn.value = item.size_cm;
+      const el = document.querySelector(`.banner-placed-logo[data-logo-idx="${idx}"]`);
+      if (el) { el.style.width = `${item.size_cm}cm`; el.style.height = `${item.size_cm}cm`; }
+      scheduleSaveSettings();
+    };
+    card.querySelector(".pl-sz-num").onchange = (e) => {
+      item.size_cm = Math.max(0.2, Math.min(12.0, parseFloat(e.target.value) || 0.9));
+      card.querySelector(".pl-sz").value = item.size_cm;
       const el = document.querySelector(`.banner-placed-logo[data-logo-idx="${idx}"]`);
       if (el) { el.style.width = `${item.size_cm}cm`; el.style.height = `${item.size_cm}cm`; }
       scheduleSaveSettings();
@@ -417,7 +431,7 @@ function renderExtraTextsList() {
         <button type="button" class="style-btn tx-i ${item.italic ? "active" : ""}"><i>I</i></button>
         <input type="color" class="color-pick tx-col" value="${item.color || "#5B0A12"}">
         <span style="font-size:10.5px;color:#cbd5e1;">Pt</span>
-        <input type="number" class="ctrl-input tx-pt" min="6" max="42" value="${item.font_pt || 10}" style="width:50px;padding:3px 4px;">
+        <input type="number" class="ctrl-input tx-pt" min="6" max="60" value="${item.font_pt || 10}" style="width:50px;padding:3px 4px;">
         <span style="font-size:10.5px;color:#cbd5e1;">X</span>
         <input type="number" class="ctrl-input tx-x" min="0" max="100" value="${Math.round(item.x ?? 50)}" style="width:48px;padding:3px 4px;">
         <span style="font-size:10.5px;color:#cbd5e1;">Y</span>
@@ -427,7 +441,7 @@ function renderExtraTextsList() {
     card.querySelector(".tx-b").onclick = (e) => { item.bold = (item.bold === false); e.currentTarget.classList.toggle("active", item.bold); scheduleRender(40); };
     card.querySelector(".tx-i").onclick = (e) => { item.italic = !item.italic; e.currentTarget.classList.toggle("active", item.italic); scheduleRender(40); };
     card.querySelector(".tx-col").oninput = (e) => { item.color = e.target.value; scheduleRender(80); };
-    card.querySelector(".tx-pt").onchange = (e) => { item.font_pt = Math.max(6, Math.min(48, parseFloat(e.target.value) || 10)); scheduleRender(40); };
+    card.querySelector(".tx-pt").onchange = (e) => { item.font_pt = Math.max(6, Math.min(60, parseFloat(e.target.value) || 10)); scheduleRender(40); };
     card.querySelector(".tx-x").onchange = (e) => { item.x = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)); scheduleRender(40); };
     card.querySelector(".tx-y").onchange = (e) => { item.y = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)); scheduleRender(40); };
     card.querySelector(".tx-del").onclick = () => {
@@ -1242,14 +1256,33 @@ function bindEvents() {
   ];
   for (const [elId, lblId, key, unit] of sliderSpecs) {
     const el = document.getElementById(elId);
-    el.oninput = () => {
-      const v = parseFloat(el.value);
+    const numEl = document.getElementById(lblId);
+    const applyVal = (v, fromNum) => {
+      if (isNaN(v)) return;
       state.settings[key] = v;
-      document.getElementById(lblId).textContent = `${v}${unit}`;
+      if (fromNum) el.value = v;
+      else if (numEl) {
+        if (numEl.tagName === "INPUT") numEl.value = v;
+        else numEl.textContent = `${v}${unit}`;
+      }
       applyLiveCssVars();
       if (key === "banner_height_cm" || key === "banner_pic_width_cm" || key === "banner_pic_height_cm") renderPicSizeHint();
       scheduleSaveSettings();
     };
+    el.oninput = () => applyVal(parseFloat(el.value), false);
+    if (numEl && numEl.tagName === "INPUT") {
+      numEl.oninput = () => {
+        const v = parseFloat(numEl.value);
+        if (!isNaN(v) && v >= 0) applyVal(v, true);
+      };
+      numEl.onchange = () => {
+        const mn = parseFloat(numEl.min || "0");
+        const mx = parseFloat(numEl.max || "60");
+        const v = Math.max(mn, Math.min(mx, parseFloat(numEl.value) || LAYOUT_DEFAULTS[key]));
+        numEl.value = v;
+        applyVal(v, true);
+      };
+    }
   }
 
   document.getElementById("resetLayoutBtn").onclick = () => {

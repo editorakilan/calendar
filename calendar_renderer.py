@@ -506,7 +506,7 @@ def render_cell(r, day_memories, inline_b64=False):
         art_items.append(f'<span class="moon-orb">{SVG_POURNAMI(22).replace("ev-svg", "cell-art-svg moon-orb-svg")}</span>')
 
     art_count = len(art_items)
-    art_cls = "art-box" + (" art-multi-2" if art_count == 2 else (" art-multi-3" if art_count >= 3 else ""))
+    art_cls = "art-box" + (" art-multi-2" if art_count == 2 else (" art-multi-3" if art_count == 3 else (" art-multi-4" if art_count >= 4 else "")))
     artwork_html = "".join(art_items)
 
     y_cls = "y-a" if r["yogam_code"] == "A" else ("y-m" if r["yogam_code"] == "M" else "y-s")
@@ -593,6 +593,7 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
           </div>
         </td>"""
 
+    placed_weekdays = [False] * 7
     if orientation == "horizontal":
         grid_cls = f"cal-table grid-horiz rows-{num_cols}"
         hdr_cells = []
@@ -601,14 +602,13 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
             h_cls = "wk-top-cell wk-top-sun" if row_i == 0 else ("wk-top-cell wk-top-sat" if row_i == 6 else "wk-top-cell")
             hdr_cells.append(f'<th class="{h_cls}"><span class="wk-top-en">{w_en}</span> <span class="wk-top-ta">{w_ta}</span></th>')
         rows_html.append(f'<tr class="wk-top-row">{"".join(hdr_cells)}</tr>')
-        col_timing_placed = [False] * 7
         for col_i in range(num_cols):
             tds = []
             for row_i in range(7):
                 c = grid[row_i][col_i]
                 if c is None:
-                    if use_empty_timings and not col_timing_placed[row_i]:
-                        col_timing_placed[row_i] = True
+                    if use_empty_timings and not placed_weekdays[row_i]:
+                        placed_weekdays[row_i] = True
                         tds.append(_empty_timing_td(row_i))
                     else:
                         tds.append('<td class="day-cell empty-cell"></td>')
@@ -621,12 +621,11 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
             w_ta, w_en = WEEKDAYS[row_i]
             w_cls = "wk-cell wk-sun" if row_i == 0 else ("wk-cell wk-sat" if row_i == 6 else "wk-cell")
             tds = [f'<th class="{w_cls}"><div class="wk-en">{w_en}</div><div class="wk-ta">{w_ta}</div></th>']
-            row_timing_placed = False
             for col_i in range(num_cols):
                 c = grid[row_i][col_i]
                 if c is None:
-                    if use_empty_timings and not row_timing_placed:
-                        row_timing_placed = True
+                    if use_empty_timings and not placed_weekdays[row_i]:
+                        placed_weekdays[row_i] = True
                         tds.append(_empty_timing_td(row_i))
                     else:
                         tds.append('<td class="day-cell empty-cell"></td>')
@@ -634,9 +633,11 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
                     tds.append(render_cell(c, mem_by_day.get(c["day"], []), inline_b64=inline_b64))
             rows_html.append("<tr>" + "".join(tds) + "</tr>")
 
+    bottom_wk_idxs = [i for i in range(7) if not placed_weekdays[i]] if use_empty_timings else list(range(7))
     sun_str = " • ".join(m_data["sun_samples"])
     timing_cols = []
-    for i, (wta, nalla, rahu, yama, kuli, soolam) in enumerate(WEEKDAY_TIMINGS):
+    for i in bottom_wk_idxs:
+        wta, nalla, rahu, yama, kuli, soolam = WEEKDAY_TIMINGS[i]
         cls = "tcol tcol-sun" if i == 0 else "tcol"
         timing_cols.append(f"""
         <div class="{cls}">
@@ -647,6 +648,7 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
           <div class="tc-line tc-soo"><span class="tc-lbl">சூலம்:</span> {soolam}</div>
         </div>
         """)
+    show_bottom_timings = bool(timing_cols)
 
     cal_name = settings.get("calendar_name", "AKVP").strip() or "AKVP"
     cal_sub = settings.get("calendar_subtitle", "தமிழ் மாத காலண்டர்  •  TAMIL MONTHLY WALL CALENDAR").strip()
@@ -749,8 +751,8 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
         </div>
 
         <footer class="bottom-strip">
-          {f'<div class="timings-row">{"".join(timing_cols)}</div>' if not use_empty_timings else ''}
-          <div class="legend-bar{' no-top-timings' if use_empty_timings else ''}">
+          {f'<div class="timings-row" style="grid-template-columns:repeat({len(timing_cols)},1fr);">{"".join(timing_cols)}</div>' if show_bottom_timings else ''}
+          <div class="legend-bar{'' if show_bottom_timings else ' no-top-timings'}">
             <span><b>குறியீடுகள்:</b></span>
             <span class="lg-item">{SVG_AMAVASAI(11)} அமாவாசை</span>
             <span class="lg-item">{SVG_POURNAMI(11)} பௌர்ணமி</span>
@@ -1286,8 +1288,8 @@ def build_calendar_css(settings, for_print=False):
 .empty-wk-sun {{ background: #FFF7F7; }}
 .empty-wk-sat {{ background: #F0F9FF; }}
 .ewk-box {{
-  display: flex; flex-direction: column; justify-content: center; gap: 0.015cm;
-  font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.96); line-height: 1.18; color: #334155;
+  display: flex; flex-direction: column; justify-content: center; gap: 0.025cm;
+  font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.96); line-height: 1.3; color: #334155;
 }}
 .ewk-hdr {{
   font-weight: 900; font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 1.18);
@@ -1305,7 +1307,7 @@ def build_calendar_css(settings, for_print=False):
 .cell-hdr {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 0.03cm; min-height: 0.24cm; }}
 .tithi-time {{
   font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.92);
-  line-height: 1.08; color: #475569; font-weight: 600;
+  line-height: 1.32; color: #475569; font-weight: 600; margin-bottom: 0.025cm;
 }}
 .cols-6 .tithi-time {{ font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.86); }}
 .corner-icons {{ display: flex; align-items: center; gap: 0.03cm; flex-shrink: 0; }}
@@ -1336,13 +1338,13 @@ def build_calendar_css(settings, for_print=False):
 .ev-top-wrap {{ min-height: 0.14cm; }}
 .ev-head {{
   font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 1.16);
-  font-weight: 800; line-height: 1.08;
+  font-weight: 800; line-height: 1.28; margin-top: 0.02cm;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }}
 .cols-6 .ev-head {{ font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 1.05); }}
 .ev-fest {{ color: #991B1B; }}
 .ev-vir  {{ color: #0F766E; }}
-.ev-sub {{ font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.96); font-weight: 700; color: #B45309; line-height: 1.05; }}
+.ev-sub {{ font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.96); font-weight: 700; color: #B45309; line-height: 1.24; margin-top: 0.02cm; }}
 
 .mem-pill {{
   display: inline-flex;
@@ -1352,12 +1354,12 @@ def build_calendar_css(settings, for_print=False):
   color: #9D174D;
   border: 0.45pt solid #F472B6;
   border-radius: 2.5px;
-  padding: 0.01cm 0.06cm;
+  padding: 0.02cm 0.06cm;
   font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 1.02);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.2;
   max-width: 100%;
-  margin-top: 0.02cm;
+  margin-top: 0.03cm;
 }}
 .mem-pill span {{
   white-space: nowrap;
@@ -1382,22 +1384,33 @@ def build_calendar_css(settings, for_print=False):
 .center-stage {{ flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }}
 .art-box {{
   position: absolute; left: 0.01cm; bottom: 0.02cm;
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.03cm;
-  max-width: 68%;
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 1.08);
+  display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 0.03cm;
+  max-width: 96%;
   z-index: 1; pointer-events: none;
 }}
 .art-box.art-multi-2 .cell-art-img, .art-box.art-multi-2 .cell-art-svg {{
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.72);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.72);
+  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.68);
+  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.68);
 }}
 .art-box.art-multi-3 .cell-art-img, .art-box.art-multi-3 .cell-art-svg {{
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.56);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.56);
+  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.52);
+  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.52);
+}}
+.art-box.art-multi-4 .cell-art-img, .art-box.art-multi-4 .cell-art-svg {{
+  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.42);
+  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.42);
 }}
 .grid-horiz .cell-art-img, .grid-horiz .cell-art-svg {{
   max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.78);
   max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.72);
+}}
+.grid-horiz .art-box.art-multi-3 .cell-art-img, .grid-horiz .art-box.art-multi-3 .cell-art-svg {{
+  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.46);
+  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.46);
+}}
+.grid-horiz .art-box.art-multi-4 .cell-art-img, .grid-horiz .art-box.art-multi-4 .cell-art-svg {{
+  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.36);
+  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.36);
 }}
 .cell-art-img {{
   max-height: var(--cal-icon-cm, {icon_cm}cm);
@@ -1420,6 +1433,7 @@ def build_calendar_css(settings, for_print=False):
   font-size: var(--cal-date-pt, {date_pt}pt);
   font-weight: 900; line-height: 0.86; color: #1E1B6A;
   letter-spacing: -0.7px; text-align: center;
+  text-shadow: 0 0 3px rgba(255,255,255,0.88);
 }}
 .cols-6 .big-date {{ font-size: var(--cal-date6-pt, {date6_pt}pt); letter-spacing: -0.5px; }}
 .big-date.is-red {{ color: #DC2626; }}
@@ -1468,18 +1482,18 @@ def build_calendar_css(settings, for_print=False):
 
 .sb-list {{
   list-style: none; padding: 0.05cm 0.1cm;
-  font-size: var(--cal-alm-pt, {almanac_pt}pt); line-height: 1.24;
+  font-size: var(--cal-alm-pt, {almanac_pt}pt); line-height: 1.34;
 }}
 .sb-li {{
   display: flex; align-items: flex-start; gap: 0.07cm;
-  padding: 0.02cm 0; border-bottom: 0.35pt dashed #E2E8F0;
+  padding: 0.025cm 0; border-bottom: 0.35pt dashed #E2E8F0;
 }}
 .sb-li:last-child {{ border-bottom: none; }}
 .sb-li .ev-svg {{ margin-top: 0.02cm; }}
 .sb-empty {{ padding: 0.08cm 0.12cm; font-size: var(--cal-alm-pt, {almanac_pt}pt); color: #64748B; font-style: italic; }}
 
 .vir-table {{ width: 100%; border-collapse: collapse; font-size: var(--cal-alm-pt, {almanac_pt}pt); }}
-.vir-table td {{ padding: 0.032cm 0.08cm; border-bottom: 0.35pt solid #E2E8F0; line-height: 1.2; }}
+.vir-table td {{ padding: 0.036cm 0.08cm; border-bottom: 0.35pt solid #E2E8F0; line-height: 1.3; }}
 .vir-table tr:last-child td {{ border-bottom: none; }}
 .vk {{ width: 1.72cm; font-weight: 700; color: #1E293B; background: #F8FAFC; border-right: 0.5pt solid #E2E8F0; }}
 .vk-in {{ display: inline-flex; align-items: center; gap: 0.05cm; }}

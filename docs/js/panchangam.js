@@ -100,6 +100,7 @@
   const GOOD_MUH_NAKS = new Set([1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 19, 21, 22, 23, 26, 27]);
   const GOOD_MUH_TITHIS_VALAR = new Set([2, 3, 5, 6, 7, 10, 11, 12, 13]);
   const GOOD_MUH_TITHIS_THEI = new Set([17, 18, 20, 21, 22, 25, 26, 27, 28]);
+  const CHATURTHI_MUH_NAKS = new Set([4, 5, 8, 12, 13, 21, 22, 27]);
 
   function mod(a, b) {
     return ((a % b) + b) % b;
@@ -308,7 +309,7 @@
     const cacheKey = `${year}_${lp.lat.toFixed(2)}_${lp.lon.toFixed(2)}_${lp.tzMin}`;
     if (MEM_CACHE[cacheKey]) return MEM_CACHE[cacheKey];
 
-    const lsKey = `akvp_panchangam_v3_${cacheKey}`;
+    const lsKey = `akvp_panchangam_v4_${cacheKey}`;
     try {
       const cached = global.localStorage && global.localStorage.getItem(lsKey);
       if (cached) {
@@ -491,6 +492,10 @@
           for (const [tiC, niC] of [[x.tSr, x.nSr], [x.tmM, x.nmM]]) {
             if (MARANA_YOGAM[x.sunWkday].has(niC) || !GOOD_MUH_NAKS.has(niC)) continue;
             if (GOOD_MUH_TITHIS_VALAR.has(tiC)) { muhurtham = "V"; break; }
+            if (tiC === 4 && CHATURTHI_MUH_NAKS.has(niC) && (AMRITA_YOGAM[x.sunWkday].has(niC) || x.sunWkday === 4)) {
+              muhurtham = "V";
+              break;
+            }
             if (GOOD_MUH_TITHIS_THEI.has(tiC)) { muhurtham = "T"; break; }
           }
         }

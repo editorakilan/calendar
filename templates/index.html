@@ -102,12 +102,12 @@
               <select id="titleFontSelect" class="ctrl-input"></select>
             </div>
             <div class="ctrl-group half">
-              <label class="ctrl-label">Style &amp; Size <span id="valTitlePt" class="val-tag">31pt</span></label>
+              <label class="ctrl-label">Style &amp; Size <span class="val-edit-wrap"><input type="number" id="valTitlePt" class="val-num-input" min="6" max="60" step="0.5" value="31">pt</span></label>
               <div class="style-toggle-row">
                 <button type="button" id="titleBoldBtn" class="style-btn active" title="Bold Title"><b>B</b></button>
                 <button type="button" id="titleItalicBtn" class="style-btn" title="Italic Title"><i>I</i></button>
                 <button type="button" id="titleUnderlineBtn" class="style-btn" title="Underline Title"><u>U</u></button>
-                <input type="range" id="titlePtSlider" min="16" max="54" step="0.5" value="31">
+                <input type="range" id="titlePtSlider" min="6" max="60" step="0.5" value="31">
               </div>
             </div>
           </div>
@@ -334,29 +334,29 @@
           </div>
 
           <div class="ctrl-group">
-            <label class="ctrl-label">Banner Height <span id="valBannerH" class="val-tag">3.7cm</span></label>
-            <input type="range" id="bannerHSlider" min="2.2" max="6.5" step="0.05" value="3.7">
+            <label class="ctrl-label">Banner Height <span class="val-edit-wrap"><input type="number" id="valBannerH" class="val-num-input" min="1.5" max="12" step="0.05" value="3.7">cm</span></label>
+            <input type="range" id="bannerHSlider" min="1.5" max="10.0" step="0.05" value="3.7">
           </div>
 
           <div class="ctrl-row">
             <div class="ctrl-group half">
-              <label class="ctrl-label">Portrait Frame Width <span id="valPicW" class="val-tag">4.15cm</span></label>
-              <input type="range" id="picWSlider" min="2.2" max="8.0" step="0.05" value="4.15">
+              <label class="ctrl-label">Portrait Frame Width <span class="val-edit-wrap"><input type="number" id="valPicW" class="val-num-input" min="1.5" max="15" step="0.05" value="4.15">cm</span></label>
+              <input type="range" id="picWSlider" min="1.5" max="10.0" step="0.05" value="4.15">
             </div>
             <div class="ctrl-group half">
-              <label class="ctrl-label">Portrait Frame Height <span id="valPicH" class="val-tag">3.4cm</span></label>
-              <input type="range" id="picHSlider" min="1.4" max="6.2" step="0.05" value="3.4">
+              <label class="ctrl-label">Portrait Frame Height <span class="val-edit-wrap"><input type="number" id="valPicH" class="val-num-input" min="1.0" max="12" step="0.05" value="3.4">cm</span></label>
+              <input type="range" id="picHSlider" min="1.0" max="8.5" step="0.05" value="3.4">
             </div>
           </div>
 
           <div class="ctrl-row">
             <div class="ctrl-group half">
-              <label class="ctrl-label">Frame Border <span id="valPicFramePx" class="val-tag">2px</span></label>
-              <input type="range" id="picFramePxSlider" min="0" max="10" step="1" value="2">
+              <label class="ctrl-label">Frame Border <span class="val-edit-wrap"><input type="number" id="valPicFramePx" class="val-num-input" min="0" max="30" step="1" value="2">px</span></label>
+              <input type="range" id="picFramePxSlider" min="0" max="20" step="1" value="2">
             </div>
             <div class="ctrl-group half">
-              <label class="ctrl-label">Frame Roundness <span id="valPicRadius" class="val-tag">8px</span></label>
-              <input type="range" id="picRadiusSlider" min="0" max="32" step="1" value="8">
+              <label class="ctrl-label">Frame Roundness <span class="val-edit-wrap"><input type="number" id="valPicRadius" class="val-num-input" min="0" max="60" step="1" value="8">px</span></label>
+              <input type="range" id="picRadiusSlider" min="0" max="48" step="1" value="8">
             </div>
           </div>
 
@@ -374,28 +374,28 @@
           </div>
 
           <div class="ctrl-group">
-            <label class="ctrl-label">Date Grid Height <span id="valGridH" class="val-tag">16.6cm</span></label>
-            <input type="range" id="gridHSlider" min="11.0" max="20.2" step="0.1" value="16.6">
+            <label class="ctrl-label">Date Grid Height <span class="val-edit-wrap"><input type="number" id="valGridH" class="val-num-input" min="8" max="40" step="0.1" value="16.6">cm</span></label>
+            <input type="range" id="gridHSlider" min="8.0" max="24.0" step="0.1" value="16.6">
           </div>
 
           <div class="ctrl-group">
-            <label class="ctrl-label">English Date Font Size <span id="valDatePt" class="val-tag">25pt</span></label>
-            <input type="range" id="datePtSlider" min="14" max="34" step="0.5" value="25">
+            <label class="ctrl-label">English Date Font Size <span class="val-edit-wrap"><input type="number" id="valDatePt" class="val-num-input" min="8" max="60" step="0.5" value="25">pt</span></label>
+            <input type="range" id="datePtSlider" min="8" max="60" step="0.5" value="25">
           </div>
 
           <div class="ctrl-group">
-            <label class="ctrl-label">Cell Text Size (Tithi / Nakshatra / Event) <span id="valCellPt" class="val-tag">4.4pt</span></label>
-            <input type="range" id="cellPtSlider" min="3.2" max="6.8" step="0.1" value="4.4">
+            <label class="ctrl-label">Cell Text Size (Tithi / Nakshatra / Event) <span class="val-edit-wrap"><input type="number" id="valCellPt" class="val-num-input" min="3.0" max="60" step="0.1" value="4.4">pt</span></label>
+            <input type="range" id="cellPtSlider" min="3.0" max="60" step="0.2" value="4.4">
           </div>
 
           <div class="ctrl-group">
-            <label class="ctrl-label">Cell Icon / Family Pic Size <span id="valIconCm" class="val-tag">1.02cm</span></label>
-            <input type="range" id="iconCmSlider" min="0.50" max="1.65" step="0.02" value="1.02">
+            <label class="ctrl-label">Cell Icon / Family Pic Size <span class="val-edit-wrap"><input type="number" id="valIconCm" class="val-num-input" min="0.3" max="5.0" step="0.02" value="1.02">cm</span></label>
+            <input type="range" id="iconCmSlider" min="0.30" max="3.00" step="0.02" value="1.02">
           </div>
 
           <div class="ctrl-group">
-            <label class="ctrl-label">Bottom Almanac Font Size <span id="valAlmPt" class="val-tag">5.75pt</span></label>
-            <input type="range" id="almPtSlider" min="4.4" max="7.5" step="0.05" value="5.75">
+            <label class="ctrl-label">Bottom Almanac Font Size <span class="val-edit-wrap"><input type="number" id="valAlmPt" class="val-num-input" min="3.5" max="60" step="0.1" value="5.75">pt</span></label>
+            <input type="range" id="almPtSlider" min="3.5" max="60" step="0.1" value="5.75">
           </div>
 
           <div class="ctrl-group">

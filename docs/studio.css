@@ -191,6 +191,36 @@ html, body {
   border: 1px solid var(--ui-border);
 }
 
+.val-edit-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #0f172a;
+  color: #fbbf24;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--ui-border);
+}
+
+.val-num-input {
+  width: 44px;
+  background: transparent;
+  color: #fbbf24;
+  border: none;
+  outline: none;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+  padding: 0;
+}
+
+.val-num-input:focus {
+  color: #ffffff;
+}
+
 .ctrl-input {
   width: 100%;
   padding: 7px 9px;

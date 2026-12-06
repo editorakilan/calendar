@@ -403,7 +403,7 @@
     if (r.virathams.includes("அமாவாசை")) artItems.push(`<span class="moon-orb">${I.SVG_AMAVASAI(22).replace('ev-svg', 'cell-art-svg moon-orb-svg')}</span>`);
     else if (r.virathams.includes("பௌர்ணமி")) artItems.push(`<span class="moon-orb">${I.SVG_POURNAMI(22).replace('ev-svg', 'cell-art-svg moon-orb-svg')}</span>`);
 
-    const artCls = "art-box" + (artItems.length === 2 ? " art-multi-2" : (artItems.length >= 3 ? " art-multi-3" : ""));
+    const artCls = "art-box" + (artItems.length === 2 ? " art-multi-2" : (artItems.length === 3 ? " art-multi-3" : (artItems.length >= 4 ? " art-multi-4" : "")));
     const artworkHtml = artItems.join("");
 
     const yCls = r.yogam_code === "A" ? "y-a" : (r.yogam_code === "M" ? "y-m" : "y-s");
@@ -491,6 +491,7 @@
     };
 
     let gridCls = numCols === 6 ? "cal-table cols-6" : "cal-table cols-5";
+    const placedWeekdays = Array(7).fill(false);
     if (orientation === "horizontal") {
       gridCls = `cal-table grid-horiz rows-${numCols}`;
       const hdrCells = [];
@@ -500,14 +501,13 @@
         hdrCells.push(`<th class="${hCls}"><span class="wk-top-en">${wEn}</span> <span class="wk-top-ta">${wTa}</span></th>`);
       }
       rowsHtml.push(`<tr class="wk-top-row">${hdrCells.join("")}</tr>`);
-      const colTimingPlaced = Array(7).fill(false);
       for (let colI = 0; colI < numCols; colI++) {
         const tds = [];
         for (let rowI = 0; rowI < 7; rowI++) {
           const c = grid[rowI][colI];
           if (!c) {
-            if (useEmptyTimings && !colTimingPlaced[rowI]) {
-              colTimingPlaced[rowI] = true;
+            if (useEmptyTimings && !placedWeekdays[rowI]) {
+              placedWeekdays[rowI] = true;
               tds.push(emptyTimingTd(rowI));
             } else {
               tds.push('<td class="day-cell empty-cell"></td>');
@@ -523,12 +523,11 @@
         const [wTa, wEn] = WEEKDAYS[rowI];
         const wCls = rowI === 0 ? "wk-cell wk-sun" : (rowI === 6 ? "wk-cell wk-sat" : "wk-cell");
         const tds = [`<th class="${wCls}"><div class="wk-en">${wEn}</div><div class="wk-ta">${wTa}</div></th>`];
-        let rowTimingPlaced = false;
         for (let colI = 0; colI < numCols; colI++) {
           const c = grid[rowI][colI];
           if (!c) {
-            if (useEmptyTimings && !rowTimingPlaced) {
-              rowTimingPlaced = true;
+            if (useEmptyTimings && !placedWeekdays[rowI]) {
+              placedWeekdays[rowI] = true;
               tds.push(emptyTimingTd(rowI));
             } else {
               tds.push('<td class="day-cell empty-cell"></td>');
@@ -541,8 +540,12 @@
       }
     }
 
+    const bottomWkIdxs = useEmptyTimings
+      ? WEEKDAY_TIMINGS.map((_, idx) => idx).filter((idx) => !placedWeekdays[idx])
+      : WEEKDAY_TIMINGS.map((_, idx) => idx);
     const sunStr = mData.sun_samples.join(" • ");
-    const timingCols = WEEKDAY_TIMINGS.map(([wta, nalla, rahu, yama, kuli, soolam], i) => {
+    const timingColsArr = bottomWkIdxs.map((i) => {
+      const [wta, nalla, rahu, yama, kuli, soolam] = WEEKDAY_TIMINGS[i];
       const cls = i === 0 ? "tcol tcol-sun" : "tcol";
       return `<div class="${cls}">
         <div class="tc-day">${wta}</div>
@@ -551,7 +554,9 @@
         <div class="tc-line"><span class="tc-lbl">எம:</span> ${yama} | <span class="tc-lbl">குளி:</span> ${kuli}</div>
         <div class="tc-line tc-soo"><span class="tc-lbl">சூலம்:</span> ${soolam}</div>
       </div>`;
-    }).join("");
+    });
+    const showBottomTimings = timingColsArr.length > 0;
+    const timingCols = timingColsArr.join("");
 
     const calName = (settings.calendar_name || "AKVP").trim() || "AKVP";
     const calSub = (settings.calendar_subtitle || "தமிழ் மாத காலண்டர்  •  TAMIL MONTHLY WALL CALENDAR").trim();
@@ -644,8 +649,8 @@
           </section>
         </div>
         <footer class="bottom-strip">
-          ${!useEmptyTimings ? `<div class="timings-row">${timingCols}</div>` : ""}
-          <div class="legend-bar${useEmptyTimings ? " no-top-timings" : ""}">
+          ${showBottomTimings ? `<div class="timings-row" style="grid-template-columns:repeat(${timingColsArr.length},1fr);">${timingCols}</div>` : ""}
+          <div class="legend-bar${showBottomTimings ? "" : " no-top-timings"}">
             <span><b>குறியீடுகள்:</b></span>
             <span class="lg-item">${I.SVG_AMAVASAI(11)} அமாவாசை</span>
             <span class="lg-item">${I.SVG_POURNAMI(11)} பௌர்ணமி</span>
@@ -834,7 +839,7 @@ ${customFontCss}@page { size: ${pw} ${ph}; margin: ${pm}; }
 .empty-wk-card { background: #F8FAFC; padding: 0.05cm 0.07cm; }
 .empty-wk-sun { background: #FFF7F7; }
 .empty-wk-sat { background: #F0F9FF; }
-.ewk-box { display: flex; flex-direction: column; justify-content: center; gap: 0.015cm; font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.96); line-height: 1.18; color: #334155; }
+.ewk-box { display: flex; flex-direction: column; justify-content: center; gap: 0.025cm; font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.96); line-height: 1.3; color: #334155; }
 .ewk-hdr { font-weight: 900; font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 1.18); color: ${th.primary}; border-bottom: 0.5pt solid #CBD5E1; padding-bottom: 0.02cm; margin-bottom: 0.02cm; }
 .empty-wk-sat .ewk-hdr { color: #1E3A8A; }
 .ewk-sub { font-size: 0.85em; font-weight: 700; color: #64748B; }
@@ -845,7 +850,7 @@ ${customFontCss}@page { size: ${pw} ${ph}; margin: ${pm}; }
 .has-memory { box-shadow: inset 0 0 0 1.2pt #DB2777; }
 .cell-inner { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
 .cell-hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.03cm; min-height: 0.24cm; }
-.tithi-time { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.92); line-height: 1.08; color: #475569; font-weight: 600; }
+.tithi-time { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.92); line-height: 1.32; color: #475569; font-weight: 600; margin-bottom: 0.025cm; }
 .cols-6 .tithi-time { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.86); }
 .corner-icons { display: flex; align-items: center; gap: 0.03cm; flex-shrink: 0; }
 .kari-chip { display: inline-block; background: #334155; color: #FFFFFF; font-size: 4.2pt; font-weight: 800; padding: 0.01cm 0.05cm; border-radius: 2px; line-height: 1.15; }
@@ -856,25 +861,28 @@ ${customFontCss}@page { size: ${pw} ${ph}; margin: ${pm}; }
 .pak-t { color: #9333EA; font-size: 4pt; }
 .cell-center { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 0 0.04cm; position: relative; }
 .ev-top-wrap { min-height: 0.14cm; }
-.ev-head { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 1.16); font-weight: 800; line-height: 1.08; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-head { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 1.16); font-weight: 800; line-height: 1.28; margin-top: 0.02cm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cols-6 .ev-head { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 1.05); }
 .ev-fest { color: #991B1B; }
 .ev-vir { color: #0F766E; }
-.ev-sub { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.96); font-weight: 700; color: #B45309; line-height: 1.05; }
-.mem-pill { display: inline-flex; align-items: center; gap: 0.04cm; background: #FCE7F3; color: #9D174D; border: 0.45pt solid #F472B6; border-radius: 2.5px; padding: 0.01cm 0.06cm; font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 1.02); font-weight: 800; line-height: 1.1; max-width: 100%; margin-top: 0.02cm; }
+.ev-sub { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.96); font-weight: 700; color: #B45309; line-height: 1.24; margin-top: 0.02cm; }
+.mem-pill { display: inline-flex; align-items: center; gap: 0.04cm; background: #FCE7F3; color: #9D174D; border: 0.45pt solid #F472B6; border-radius: 2.5px; padding: 0.02cm 0.06cm; font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 1.02); font-weight: 800; line-height: 1.2; max-width: 100%; margin-top: 0.03cm; }
 .mem-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mem-photo-ico { border-radius: 50%; object-fit: cover; border: 0.5pt solid #BE185D; flex-shrink: 0; display: inline-block; vertical-align: middle; }
 .cell-mem-portrait { border-radius: 4px; border: 0.9pt solid #DB2777; box-shadow: 0 1px 2px rgba(0,0,0,0.2); object-fit: cover; }
 .center-stage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
-.art-box { position: absolute; left: 0.01cm; bottom: 0.02cm; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.03cm; max-width: 68%; max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 1.08); z-index: 1; pointer-events: none; }
-.art-box.art-multi-2 .cell-art-img, .art-box.art-multi-2 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.72); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.72); }
-.art-box.art-multi-3 .cell-art-img, .art-box.art-multi-3 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.56); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.56); }
+.art-box { position: absolute; left: 0.01cm; bottom: 0.02cm; display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 0.03cm; max-width: 96%; z-index: 1; pointer-events: none; }
+.art-box.art-multi-2 .cell-art-img, .art-box.art-multi-2 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.68); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.68); }
+.art-box.art-multi-3 .cell-art-img, .art-box.art-multi-3 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.52); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.52); }
+.art-box.art-multi-4 .cell-art-img, .art-box.art-multi-4 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.42); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.42); }
 .grid-horiz .cell-art-img, .grid-horiz .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.78); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.72); }
+.grid-horiz .art-box.art-multi-3 .cell-art-img, .grid-horiz .art-box.art-multi-3 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.46); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.46); }
+.grid-horiz .art-box.art-multi-4 .cell-art-img, .grid-horiz .art-box.art-multi-4 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.36); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.36); }
 .cell-art-img { max-height: var(--cal-icon-cm, ${iconCm}cm); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.84); width: auto; height: auto; object-fit: contain; display: block; }
 .cols-6 .cell-art-img { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.82); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.66); }
 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.82); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.84); display: block; }
 .moon-orb { display: inline-flex; align-items: center; }
-.big-date { position: relative; z-index: 2; font-size: var(--cal-date-pt, ${datePt}pt); font-weight: 900; line-height: 0.86; color: #1E1B6A; letter-spacing: -0.7px; text-align: center; }
+.big-date { position: relative; z-index: 2; font-size: var(--cal-date-pt, ${datePt}pt); font-weight: 900; line-height: 0.86; color: #1E1B6A; letter-spacing: -0.7px; text-align: center; text-shadow: 0 0 3px rgba(255,255,255,0.88); }
 .cols-6 .big-date { font-size: var(--cal-date6-pt, ${date6Pt}pt); letter-spacing: -0.5px; }
 .big-date.is-red { color: #DC2626; }
 .cell-ftr { display: flex; justify-content: space-between; align-items: center; margin-top: 0.02cm; border-top: 0.4pt dashed #E2E8F0; padding-top: 0.02cm; }
@@ -898,13 +906,13 @@ ${customFontCss}@page { size: ${pw} ${ph}; margin: ${pm}; }
 .muh-title { background: #166534; }
 .ecl-title { background: #4C1D95; }
 .mem-title { background: #BE185D; }
-.sb-list { list-style: none; padding: 0.05cm 0.1cm; font-size: var(--cal-alm-pt, ${almPt}pt); line-height: 1.24; }
-.sb-li { display: flex; align-items: flex-start; gap: 0.07cm; padding: 0.02cm 0; border-bottom: 0.35pt dashed #E2E8F0; }
+.sb-list { list-style: none; padding: 0.05cm 0.1cm; font-size: var(--cal-alm-pt, ${almPt}pt); line-height: 1.34; }
+.sb-li { display: flex; align-items: flex-start; gap: 0.07cm; padding: 0.025cm 0; border-bottom: 0.35pt dashed #E2E8F0; }
 .sb-li:last-child { border-bottom: none; }
 .sb-li .ev-svg { margin-top: 0.02cm; }
 .sb-empty { padding: 0.08cm 0.12cm; font-size: var(--cal-alm-pt, ${almPt}pt); color: #64748B; font-style: italic; }
 .vir-table { width: 100%; border-collapse: collapse; font-size: var(--cal-alm-pt, ${almPt}pt); }
-.vir-table td { padding: 0.032cm 0.08cm; border-bottom: 0.35pt solid #E2E8F0; line-height: 1.2; }
+.vir-table td { padding: 0.036cm 0.08cm; border-bottom: 0.35pt solid #E2E8F0; line-height: 1.3; }
 .vir-table tr:last-child td { border-bottom: none; }
 .vk { width: 1.72cm; font-weight: 700; color: #1E293B; background: #F8FAFC; border-right: 0.5pt solid #E2E8F0; }
 .vk-in { display: inline-flex; align-items: center; gap: 0.05cm; }
