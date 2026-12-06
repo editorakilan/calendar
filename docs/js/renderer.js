@@ -266,8 +266,9 @@
     });
 
     const virRows = [
-      ["அமாவாசை", I.SVG_AMAVASAI(8), fmtDayList(recs, (r) => r.virathams.includes("அமாவாசை"))],
-      ["பௌர்ணமி", I.SVG_POURNAMI(8), fmtDayList(recs, (r) => r.virathams.includes("பௌர்ணமி"))],
+      ["அமாவாசை", I.SVG_AMAVASAI(11), fmtDayList(recs, (r) => r.virathams.includes("அமாவாசை"))],
+      ["பௌர்ணமி", I.SVG_POURNAMI(11), fmtDayList(recs, (r) => r.virathams.includes("பௌர்ணமி"))],
+      ["சந்திர தரிசனம்", I.SVG_CHANDRA_DARISANAM(10), fmtDayList(recs, (r) => r.virathams.includes("சந்திர தரிசனம்"))],
       ["ஏகாதசி", I.SVG_NAMAM(8), fmtDayList(recs, (r) => r.virathams.includes("ஏகாதசி"))],
       ["பிரதோஷம்", I.SVG_TRISHUL(8), recs.flatMap((r) => r.virathams.filter((v) => v.includes("பிரதோஷம்")).map((v) =>
         `${r.day}${v.includes("சனிப்") ? "(சனி)" : (v.includes("சோமப்") ? "(சோ)" : "")}`
@@ -399,8 +400,8 @@
       artItems = memItems.concat(artItems);
     }
 
-    if (r.virathams.includes("அமாவாசை")) artItems.push(`<span class="moon-orb">${I.SVG_AMAVASAI(9)}</span>`);
-    else if (r.virathams.includes("பௌர்ணமி")) artItems.push(`<span class="moon-orb">${I.SVG_POURNAMI(9)}</span>`);
+    if (r.virathams.includes("அமாவாசை")) artItems.push(`<span class="moon-orb">${I.SVG_AMAVASAI(22).replace('ev-svg', 'cell-art-svg moon-orb-svg')}</span>`);
+    else if (r.virathams.includes("பௌர்ணமி")) artItems.push(`<span class="moon-orb">${I.SVG_POURNAMI(22).replace('ev-svg', 'cell-art-svg moon-orb-svg')}</span>`);
 
     const artCls = "art-box" + (artItems.length === 2 ? " art-multi-2" : (artItems.length >= 3 ? " art-multi-3" : ""));
     const artworkHtml = artItems.join("");
@@ -646,10 +647,11 @@
           ${!useEmptyTimings ? `<div class="timings-row">${timingCols}</div>` : ""}
           <div class="legend-bar${useEmptyTimings ? " no-top-timings" : ""}">
             <span><b>குறியீடுகள்:</b></span>
-            <span class="lg-item">${I.SVG_AMAVASAI(8)} அமாவாசை</span>
-            <span class="lg-item">${I.SVG_POURNAMI(8)} பௌர்ணமி</span>
-            <span class="lg-item">${I.SVG_PANDAL_VALAR(9)} வளர்பிறை முகூர்த்தம்</span>
-            <span class="lg-item">${I.SVG_PANDAL_THEI(9)} தேய்பிறை முகூர்த்தம்</span>
+            <span class="lg-item">${I.SVG_AMAVASAI(11)} அமாவாசை</span>
+            <span class="lg-item">${I.SVG_POURNAMI(11)} பௌர்ணமி</span>
+            <span class="lg-item">${I.SVG_CHANDRA_DARISANAM(10)} சந்திர தரிசனம்</span>
+            <span class="lg-item">${I.SVG_PANDAL_VALAR(10)} வளர்பிறை முகூர்த்தம்</span>
+            <span class="lg-item">${I.SVG_PANDAL_THEI(10)} தேய்பிறை முகூர்த்தம்</span>
             <span class="lg-item">${I.SVG_VAASTU(8)} வாஸ்து நாள்</span>
             <span class="lg-item"><span class="kari-chip">கரி</span> கரிநாள்</span>
             <span class="lg-item">${I.SVG_CAKE(8)} பிறந்தநாள் / நினைவு</span>

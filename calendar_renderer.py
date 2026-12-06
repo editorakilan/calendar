@@ -5,7 +5,7 @@ from icons import (
     get_event_icon,
     get_cell_artwork,
     get_cell_artworks,
-    SVG_AMAVASAI, SVG_POURNAMI,
+    SVG_AMAVASAI, SVG_POURNAMI, SVG_CHANDRA_DARISANAM,
     SVG_VAASTU, SVG_GOPURAM, SVG_SUN, SVG_LAMP, SVG_ECLIPSE,
     SVG_KALASH, SVG_STAR, SVG_TRISHUL, SVG_NAMAM, SVG_GANESHA, SVG_VEL,
     SVG_PANDAL_VALAR, SVG_PANDAL_THEI,
@@ -349,8 +349,9 @@ def build_almanac_panel(m_data, month_memories, inline_b64=False):
         )
 
     vir_rows = [
-        ("அமாவாசை", SVG_AMAVASAI(8), _fmt_day_list(recs, lambda r: "அமாவாசை" in r["virathams"])),
-        ("பௌர்ணமி", SVG_POURNAMI(8), _fmt_day_list(recs, lambda r: "பௌர்ணமி" in r["virathams"])),
+        ("அமாவாசை", SVG_AMAVASAI(11), _fmt_day_list(recs, lambda r: "அமாவாசை" in r["virathams"])),
+        ("பௌர்ணமி", SVG_POURNAMI(11), _fmt_day_list(recs, lambda r: "பௌர்ணமி" in r["virathams"])),
+        ("சந்திர தரிசனம்", SVG_CHANDRA_DARISANAM(10), _fmt_day_list(recs, lambda r: "சந்திர தரிசனம்" in r["virathams"])),
         ("ஏகாதசி", SVG_NAMAM(8), _fmt_day_list(recs, lambda r: "ஏகாதசி" in r["virathams"])),
         ("பிரதோஷம்", SVG_TRISHUL(8), ", ".join(
             f"{r['day']}{'(சனி)' if 'சனிப்' in v else '(சோ)' if 'சோமப்' in v else ''}"
@@ -500,9 +501,9 @@ def render_cell(r, day_memories, inline_b64=False):
         art_items = mem_items + art_items
 
     if "அமாவாசை" in r["virathams"]:
-        art_items.append(f'<span class="moon-orb">{SVG_AMAVASAI(9)}</span>')
+        art_items.append(f'<span class="moon-orb">{SVG_AMAVASAI(22).replace("ev-svg", "cell-art-svg moon-orb-svg")}</span>')
     elif "பௌர்ணமி" in r["virathams"]:
-        art_items.append(f'<span class="moon-orb">{SVG_POURNAMI(9)}</span>')
+        art_items.append(f'<span class="moon-orb">{SVG_POURNAMI(22).replace("ev-svg", "cell-art-svg moon-orb-svg")}</span>')
 
     art_count = len(art_items)
     art_cls = "art-box" + (" art-multi-2" if art_count == 2 else (" art-multi-3" if art_count >= 3 else ""))
@@ -751,10 +752,11 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
           {f'<div class="timings-row">{"".join(timing_cols)}</div>' if not use_empty_timings else ''}
           <div class="legend-bar{' no-top-timings' if use_empty_timings else ''}">
             <span><b>குறியீடுகள்:</b></span>
-            <span class="lg-item">{SVG_AMAVASAI(8)} அமாவாசை</span>
-            <span class="lg-item">{SVG_POURNAMI(8)} பௌர்ணமி</span>
-            <span class="lg-item">{SVG_PANDAL_VALAR(9)} வளர்பிறை முகூர்த்தம்</span>
-            <span class="lg-item">{SVG_PANDAL_THEI(9)} தேய்பிறை முகூர்த்தம்</span>
+            <span class="lg-item">{SVG_AMAVASAI(11)} அமாவாசை</span>
+            <span class="lg-item">{SVG_POURNAMI(11)} பௌர்ணமி</span>
+            <span class="lg-item">{SVG_CHANDRA_DARISANAM(10)} சந்திர தரிசனம்</span>
+            <span class="lg-item">{SVG_PANDAL_VALAR(10)} வளர்பிறை முகூர்த்தம்</span>
+            <span class="lg-item">{SVG_PANDAL_THEI(10)} தேய்பிறை முகூர்த்தம்</span>
             <span class="lg-item">{SVG_VAASTU(8)} வாஸ்து நாள்</span>
             <span class="lg-item"><span class="kari-chip">கரி</span> கரிநாள்</span>
             <span class="lg-item">{SVG_CAKE(8)} பிறந்தநாள் / நினைவு</span>

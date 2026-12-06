@@ -85,13 +85,13 @@ AMRITA_YOGAM = {
     6: {3, 9, 16, 24},
 }
 MARANA_YOGAM = {
-    0: {2, 10, 16, 17, 18, 23},
-    1: {3, 10, 16, 20, 21, 25},
-    2: {10, 26},
-    3: {10, 12, 25, 26},
-    4: {10, 26},
-    5: {10},
-    6: {10},
+    0: {3, 23},
+    1: {1, 21},
+    2: {4, 6, 16, 25},
+    3: {13},
+    4: {3, 6, 12, 17, 24},
+    5: {4, 9, 10, 22},
+    6: {9, 12, 14, 25},
 }
 
 KARI_NAAL = {
@@ -128,8 +128,8 @@ RUTHU_BY_MONTH = {
 }
 
 GOOD_MUH_NAKS = {1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 19, 21, 22, 23, 26, 27}
-GOOD_MUH_TITHIS_VALAR = {2, 3, 5, 7, 10, 11, 12, 13}
-GOOD_MUH_TITHIS_THEI = {17, 18, 20, 22, 25, 26, 27}
+GOOD_MUH_TITHIS_VALAR = {2, 3, 5, 6, 7, 10, 11, 12, 13}
+GOOD_MUH_TITHIS_THEI = {17, 18, 20, 21, 22, 25, 26, 27, 28}
 
 def lahiri(t):
     T = t.tt / 36525.0
@@ -144,6 +144,14 @@ def astro_state(t):
     nak = int(m // (360.0 / 27.0)) + 1
     rasi = int(m // 30.0) + 1
     return tithi, nak, rasi
+
+def planet_solar_sep(body, t):
+    s = astronomy.SunPosition(t).elon
+    p = astronomy.Ecliptic(astronomy.GeoVector(body, t, True)).elon
+    return abs(((p - s + 180.0) % 360.0) - 180.0)
+
+def moon_elongation(t):
+    return (astronomy.EclipticGeoMoon(t).lon - astronomy.SunPosition(t).elon) % 360.0
 
 def tithi_val(t):
     ay = lahiri(t)
@@ -295,7 +303,7 @@ def compute_year_panchangam(year: int, loc=None):
             _MEM_CACHE[2027] = data
             return _apply_location_to_year_data(data, year, loc)
 
-    cache_file = CACHE_DIR / f"panchangam_{year}.json"
+    cache_file = CACHE_DIR / f"panchangam_v2_{year}.json"
     if cache_file.exists():
         data = json.loads(cache_file.read_text(encoding="utf-8"))
         _MEM_CACHE[year] = data
@@ -373,6 +381,14 @@ def compute_year_panchangam(year: int, loc=None):
         sr, ss = get_sr_ss(d)
         t_sr, n_sr, r_sr = astro_state(sr)
         t_ss, n_ss, _ = astro_state(ss)
+        el_ss = moon_elongation(ss)
+
+        # Morning (~9:00 AM) for daytime Subha Muhurtham window check
+        u_morn = datetime.datetime(d.year, d.month, d.day, 9, 0) - IST
+        t_morn = astronomy.Time.Make(u_morn.year, u_morn.month, u_morn.day, u_morn.hour, u_morn.minute, 0)
+        tm_m, nm_m, _ = astro_state(t_morn)
+        venus_sep = planet_solar_sep(astronomy.Body.Venus, t_morn)
+        jup_sep = planet_solar_sep(astronomy.Body.Jupiter, t_morn)
 
         # Afternoon (~1:30 PM) for Amavasai Tarpanam / Aparahna
         u_aft = datetime.datetime(d.year, d.month, d.day, 13, 30) - IST
@@ -405,7 +421,9 @@ def compute_year_panchangam(year: int, loc=None):
             "d": d, "iso": d.isoformat(), "sun_wkday": sun_wkday,
             "tm_ta": tm_ta, "tm_en": tm_en, "td": td,
             "sr": sr, "ss": ss, "t_sr": t_sr, "n_sr": n_sr, "r_sr": r_sr,
-            "t_ss": t_ss, "n_ss": n_ss, "t_aft": t_aft, "t_eve": t_eve, "t_mid": t_mid,
+            "t_ss": t_ss, "n_ss": n_ss, "el_ss": el_ss,
+            "tm_m": tm_m, "nm_m": nm_m, "venus_sep": venus_sep, "jup_sep": jup_sep,
+            "t_aft": t_aft, "t_eve": t_eve, "t_mid": t_mid,
             "y_ta": y_ta, "y_cd": y_cd, "tithi_span": tithi_span,
         })
         d += datetime.timedelta(days=1)
@@ -414,6 +432,7 @@ def compute_year_panchangam(year: int, loc=None):
     # Track monthly Pour/Ama so we pick exact 1 day per lunar event
     amavasai_set = set()
     pournami_set = set()
+    chandra_set = set()
     for idx, x in enumerate(raw_days):
         if x["t_aft"] == 30 and x["iso"] not in amavasai_set:
             # Ensure we don't mark two consecutive days
@@ -434,6 +453,18 @@ def compute_year_panchangam(year: int, loc=None):
             if prev_iso not in pournami_set and (idx + 1 >= len(raw_days) or raw_days[idx + 1]["t_ss"] != 15):
                 pournami_set.add(x["iso"])
 
+    for idx, x in enumerate(raw_days):
+        if x["iso"] in amavasai_set:
+            cand = None
+            for off in (1, 2):
+                if idx + off < len(raw_days):
+                    nx = raw_days[idx + off]
+                    if nx["el_ss"] >= 11.0 and nx["t_ss"] in (1, 2, 3):
+                        cand = nx["iso"]
+                        break
+            if cand:
+                chandra_set.add(cand)
+
     days_by_month = {m: [] for m in range(1, 13)}
     for x in raw_days:
         d = x["d"]
@@ -447,6 +478,8 @@ def compute_year_panchangam(year: int, loc=None):
             virathams.append("அமாவாசை")
         if iso in pournami_set:
             virathams.append("பௌர்ணமி")
+        if iso in chandra_set:
+            virathams.append("சந்திர தரிசனம்")
         if t_sr in (11, 26):
             virathams.append("ஏகாதசி")
         if x["t_ss"] in (13, 28):
@@ -473,14 +506,19 @@ def compute_year_panchangam(year: int, loc=None):
         is_kari = td in KARI_NAAL.get(tm_ta, set())
         vaastu_time = VAASTU_NAAL.get((tm_ta, td), "")
 
-        # Dynamic Subha Muhurtham heuristic
+        # Dynamic Subha Muhurtham (Tamil Sunya months + Moudhyami + Yogam + Morning Lagna check)
         muhurtham = ""
-        if tm_ta not in ("ஆடி", "புரட்டாசி", "மார்கழி") and not is_kari and x["y_cd"] != "M" and not vaastu_time:
-            if sun_wkday in (0, 1, 3, 4, 5) and n_sr in GOOD_MUH_NAKS:
-                if t_sr in GOOD_MUH_TITHIS_VALAR:
-                    muhurtham = "V"
-                elif t_sr in GOOD_MUH_TITHIS_THEI:
-                    muhurtham = "T"
+        if tm_ta not in ("ஆடி", "புரட்டாசி", "மார்கழி") and td != 1 and not is_kari:
+            if sun_wkday in (0, 1, 3, 4, 5) and x["venus_sep"] >= 8.0 and x["jup_sep"] >= 10.5:
+                for ti_c, ni_c in ((t_sr, n_sr), (x["tm_m"], x["nm_m"])):
+                    if ni_c in MARANA_YOGAM[sun_wkday] or ni_c not in GOOD_MUH_NAKS:
+                        continue
+                    if ti_c in GOOD_MUH_TITHIS_VALAR:
+                        muhurtham = "V"
+                        break
+                    if ti_c in GOOD_MUH_TITHIS_THEI:
+                        muhurtham = "T"
+                        break
 
         # Fixed + Dynamic Holidays & Festivals
         hol = None

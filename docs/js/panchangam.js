@@ -55,13 +55,13 @@
     6: new Set([3, 9, 16, 24])
   };
   const MARANA_YOGAM = {
-    0: new Set([2, 10, 16, 17, 18, 23]),
-    1: new Set([3, 10, 16, 20, 21, 25]),
-    2: new Set([10, 26]),
-    3: new Set([10, 12, 25, 26]),
-    4: new Set([10, 26]),
-    5: new Set([10]),
-    6: new Set([10])
+    0: new Set([3, 23]),
+    1: new Set([1, 21]),
+    2: new Set([4, 6, 16, 25]),
+    3: new Set([13]),
+    4: new Set([3, 6, 12, 17, 24]),
+    5: new Set([4, 9, 10, 22]),
+    6: new Set([9, 12, 14, 25])
   };
 
   const KARI_NAAL = {
@@ -98,8 +98,8 @@
   };
 
   const GOOD_MUH_NAKS = new Set([1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 19, 21, 22, 23, 26, 27]);
-  const GOOD_MUH_TITHIS_VALAR = new Set([2, 3, 5, 7, 10, 11, 12, 13]);
-  const GOOD_MUH_TITHIS_THEI = new Set([17, 18, 20, 22, 25, 26, 27]);
+  const GOOD_MUH_TITHIS_VALAR = new Set([2, 3, 5, 6, 7, 10, 11, 12, 13]);
+  const GOOD_MUH_TITHIS_THEI = new Set([17, 18, 20, 21, 22, 25, 26, 27, 28]);
 
   function mod(a, b) {
     return ((a % b) + b) % b;
@@ -142,6 +142,16 @@
     let h12 = p.hour % 12;
     if (h12 === 0) h12 = 12;
     return `${h12}:${String(p.minute).padStart(2, "0")} ${ap}`;
+  }
+
+  function moonElongation(t) {
+    return mod(Astronomy.EclipticGeoMoon(t).lon - Astronomy.SunPosition(t).elon, 360.0);
+  }
+
+  function planetSolarSep(body, t) {
+    const s = Astronomy.SunPosition(t).elon;
+    const p = Astronomy.Ecliptic(Astronomy.GeoVector(body, t, true)).elon;
+    return Math.abs(mod(p - s + 180.0, 360.0) - 180.0);
   }
 
   function getSrSs(obs, y, m, d, tzMs) {
@@ -298,7 +308,7 @@
     const cacheKey = `${year}_${lp.lat.toFixed(2)}_${lp.lon.toFixed(2)}_${lp.tzMin}`;
     if (MEM_CACHE[cacheKey]) return MEM_CACHE[cacheKey];
 
-    const lsKey = `akvp_panchangam_v2_${cacheKey}`;
+    const lsKey = `akvp_panchangam_v3_${cacheKey}`;
     try {
       const cached = global.localStorage && global.localStorage.getItem(lsKey);
       if (cached) {
@@ -385,6 +395,11 @@
       const ss = ssRaw || makeLocalTime(y, m, d, 18, 0, tzMs);
       const [tSr, nSr, rSr] = astroState(sr);
       const [tSs, nSs] = astroState(ss);
+      const elSs = moonElongation(ss);
+      const tMorn = makeLocalTime(y, m, d, 9, 0, tzMs);
+      const [tmM, nmM] = astroState(tMorn);
+      const venusSep = planetSolarSep(Astronomy.Body.Venus, tMorn);
+      const jupSep = planetSolarSep(Astronomy.Body.Jupiter, tMorn);
       const [tAft] = astroState(makeLocalTime(y, m, d, 13, 30, tzMs));
       const [tEve] = astroState(makeLocalTime(y, m, d, 20, 30, tzMs));
       const [tMid] = astroState(makeLocalTime(y, m, d, 23, 30, tzMs));
@@ -405,13 +420,14 @@
       rawDays.push({
         y, m, d, curMs: cur.getTime(), iso, sunWkday,
         tmTa, tmEn, td, sr, ss,
-        tSr, nSr, rSr, tSs, nSs, tAft, tEve, tMid, yTa, yCd, tithiSpan
+        tSr, nSr, rSr, tSs, nSs, elSs, tmM, nmM, venusSep, jupSep, tAft, tEve, tMid, yTa, yCd, tithiSpan
       });
       cur = new Date(cur.getTime() + 86400000);
     }
 
     const amavasaiSet = new Set();
     const pournamiSet = new Set();
+    const chandraSet = new Set();
     for (let idx = 0; idx < rawDays.length; idx++) {
       const x = rawDays[idx];
       const prevIso = utcYmd(new Date(x.curMs - 86400000));
@@ -432,6 +448,20 @@
       }
     }
 
+    for (let idx = 0; idx < rawDays.length; idx++) {
+      if (amavasaiSet.has(rawDays[idx].iso)) {
+        for (const off of [1, 2]) {
+          if (idx + off < rawDays.length) {
+            const nx = rawDays[idx + off];
+            if (nx.elSs >= 11.0 && (nx.tSs === 1 || nx.tSs === 2 || nx.tSs === 3)) {
+              chandraSet.add(nx.iso);
+              break;
+            }
+          }
+        }
+      }
+    }
+
     const daysByMonth = {};
     for (let mm = 1; mm <= 12; mm++) daysByMonth[mm] = [];
 
@@ -440,6 +470,7 @@
       const virathams = [];
       if (amavasaiSet.has(x.iso)) virathams.push("அமாவாசை");
       if (pournamiSet.has(x.iso)) virathams.push("பௌர்ணமி");
+      if (chandraSet.has(x.iso)) virathams.push("சந்திர தரிசனம்");
       if (x.tSr === 11 || x.tSr === 26) virathams.push("ஏகாதசி");
       if (x.tSs === 13 || x.tSs === 28) {
         if (x.sunWkday === 6) virathams.push("சனிப் பிரதோஷம்");
@@ -455,10 +486,13 @@
       const isKari = Boolean(KARI_NAAL[x.tmTa] && KARI_NAAL[x.tmTa].has(x.td));
       const vaastuTime = VAASTU_NAAL[`${x.tmTa}_${x.td}`] || "";
       let muhurtham = "";
-      if (!["ஆடி", "புரட்டாசி", "மார்கழி"].includes(x.tmTa) && !isKari && x.yCd !== "M" && !vaastuTime) {
-        if ([0, 1, 3, 4, 5].includes(x.sunWkday) && GOOD_MUH_NAKS.has(x.nSr)) {
-          if (GOOD_MUH_TITHIS_VALAR.has(x.tSr)) muhurtham = "V";
-          else if (GOOD_MUH_TITHIS_THEI.has(x.tSr)) muhurtham = "T";
+      if (!["ஆடி", "புரட்டாசி", "மார்கழி"].includes(x.tmTa) && x.td !== 1 && !isKari) {
+        if ([0, 1, 3, 4, 5].includes(x.sunWkday) && x.venusSep >= 8.0 && x.jupSep >= 10.5) {
+          for (const [tiC, niC] of [[x.tSr, x.nSr], [x.tmM, x.nmM]]) {
+            if (MARANA_YOGAM[x.sunWkday].has(niC) || !GOOD_MUH_NAKS.has(niC)) continue;
+            if (GOOD_MUH_TITHIS_VALAR.has(tiC)) { muhurtham = "V"; break; }
+            if (GOOD_MUH_TITHIS_THEI.has(tiC)) { muhurtham = "T"; break; }
+          }
         }
       }
 

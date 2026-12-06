@@ -5,8 +5,9 @@
     return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}</svg>`;
   }
 
-  const SVG_AMAVASAI = (s = 12) => _svg('<circle cx="12" cy="12" r="9.5" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>', s);
-  const SVG_POURNAMI = (s = 12) => _svg('<circle cx="12" cy="12" r="9.5" fill="#FEF08A" stroke="#CA8A04" stroke-width="1.8"/>', s);
+  const SVG_AMAVASAI = (s = 12) => _svg('<circle cx="12" cy="12" r="9.2" fill="#0F172A" stroke="#475569" stroke-width="1.6"/><path d="M15.2 6.2a6.4 6.4 0 0 1 0 11.6" fill="none" stroke="#94A3B8" stroke-width="1.15" stroke-linecap="round"/>', s);
+  const SVG_POURNAMI = (s = 12) => _svg('<circle cx="12" cy="12" r="9.6" fill="#FDE047" stroke="#D97706" stroke-width="1.7"/><circle cx="12" cy="12" r="7.2" fill="#FEF08A"/><circle cx="9.8" cy="9.6" r="1.4" fill="#FACC15" opacity="0.65"/>', s);
+  const SVG_CHANDRA_DARISANAM = (s = 12) => _svg('<path d="M15.5 4.2a7.8 7.8 0 1 0 4.5 13.8 6.4 6.4 0 0 1-4.5-13.8z" fill="#FDE047" stroke="#B45309" stroke-width="1.25" stroke-linejoin="round"/><polygon points="17.5,6.5 18.2,8.1 19.9,8.3 18.6,9.4 19,11.1 17.5,10.2 16,11.1 16.4,9.4 15.1,8.3 16.8,8.1" fill="#F59E0B"/>', s);
   const SVG_MANGALSUTRA_VALAR = (s = 14) =>
     `<svg class="ev-svg" width="${s}" height="${s}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` +
     `<path d="M3 5 Q12 16 21 5" fill="none" stroke="#D97706" stroke-width="1.9" stroke-linecap="round"/>` +
@@ -149,6 +150,8 @@
     if (txt.includes("மே தினம்")) addIcon("gear", SVG_GEAR(20).replace('class="ev-svg"', 'class="cell-art-svg"'));
     if (!icons.length && txt.includes("வங்கி")) addIcon("bank", SVG_BANK(20).replace('class="ev-svg"', 'class="cell-art-svg"'));
 
+    if (txt.includes("சந்திர தரிசனம்")) addIcon("chandra", SVG_CHANDRA_DARISANAM(22).replace('class="ev-svg"', 'class="cell-art-svg"'));
+
     // Actual Subha Muhurtham day -> Mangalsutra / Thirumangalyam cell icon
     if (muh === "V") addIcon("mangalsutra", SVG_MANGALSUTRA_VALAR(21).replace('class="ev-svg"', 'class="cell-art-svg"'));
     else if (muh === "T") addIcon("mangalsutra", SVG_MANGALSUTRA_THEI(21).replace('class="ev-svg"', 'class="cell-art-svg"'));
@@ -161,7 +164,7 @@
   }
 
   global.AKVP_Icons = {
-    SVG_AMAVASAI, SVG_POURNAMI, SVG_MANGALSUTRA_VALAR, SVG_MANGALSUTRA_THEI,
+    SVG_AMAVASAI, SVG_POURNAMI, SVG_CHANDRA_DARISANAM, SVG_MANGALSUTRA_VALAR, SVG_MANGALSUTRA_THEI,
     SVG_PANDAL_VALAR, SVG_PANDAL_THEI,
     SVG_VAASTU, SVG_GOPURAM, SVG_SUN, SVG_LAMP, SVG_ECLIPSE,
     SVG_KALASH, SVG_STAR, SVG_TRISHUL, SVG_NAMAM, SVG_GANESHA, SVG_VEL,

@@ -208,14 +208,22 @@ SVG_STAR = lambda s=13: _svg(
 )
 
 SVG_AMAVASAI = lambda s=11: _svg(
-    '<circle cx="12" cy="12" r="8" fill="#1E293B" stroke="#0F172A" stroke-width="1.4"/>'
-    '<path d="M14.5 6.5a6 6 0 0 1 0 11" fill="none" stroke="#64748B" stroke-width="1.1" stroke-linecap="round"/>',
+    '<circle cx="12" cy="12" r="9.2" fill="#0F172A" stroke="#475569" stroke-width="1.6"/>'
+    '<path d="M15.2 6.2a6.4 6.4 0 0 1 0 11.6" fill="none" stroke="#94A3B8" stroke-width="1.15" stroke-linecap="round"/>',
     s
 )
 
 SVG_POURNAMI = lambda s=11: _svg(
-    '<circle cx="12" cy="12" r="8" fill="#FEF08A" stroke="#D97706" stroke-width="1.5"/>'
-    '<circle cx="10" cy="10" r="1.2" fill="#FDE047"/>',
+    '<circle cx="12" cy="12" r="9.6" fill="#FDE047" stroke="#D97706" stroke-width="1.7"/>'
+    '<circle cx="12" cy="12" r="7.2" fill="#FEF08A"/>'
+    '<circle cx="9.8" cy="9.6" r="1.4" fill="#FACC15" opacity="0.65"/>'
+    '<circle cx="14.5" cy="13.8" r="1.0" fill="#FACC15" opacity="0.65"/>',
+    s
+)
+
+SVG_CHANDRA_DARISANAM = lambda s=12: _svg(
+    '<path d="M15.5 4.2a7.8 7.8 0 1 0 4.5 13.8 6.4 6.4 0 0 1-4.5-13.8z" fill="#FDE047" stroke="#B45309" stroke-width="1.25" stroke-linejoin="round"/>'
+    '<polygon points="17.5,6.5 18.2,8.1 19.9,8.3 18.6,9.4 19,11.1 17.5,10.2 16,11.1 16.4,9.4 15.1,8.3 16.8,8.1" fill="#F59E0B"/>',
     s
 )
 
@@ -462,6 +470,10 @@ def get_cell_artworks(rec):
         add_icon("gear", SVG_GEAR(20))
     if not icons and "வங்கி" in combined:
         add_icon("bank", SVG_BANK(20))
+
+    # Chandra Darisanam crescent icon
+    if "சந்திர தரிசனம்" in combined:
+        add_icon("chandra", SVG_CHANDRA_DARISANAM(22).replace('class="ev-svg"', 'class="cell-art-svg"'))
 
     # Actual Subha Muhurtham day: include Mangalsutra / Thirumangalyam icon
     if muh == "V":
