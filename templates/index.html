@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AKVP Tamil Wall Calendar Studio (1900–2100)</title>
+  <link rel="stylesheet" href="/static/studio.css">
+  <style id="calendarDynamicStyle"></style>
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Left Sidebar -->
+    <aside class="studio-sidebar no-print">
+      <div class="sb-brand-bar">
+        <div class="sb-brand-title">
+          <span class="sb-badge">AKVP</span>
+          <div>
+            <h1>Calendar Studio</h1>
+            <p>Tamil Monthly Wall Calendar • 1900–2100</p>
+          </div>
+        </div>
+        <span id="statusPill" class="status-pill">Ready</span>
+      </div>
+
+      <nav class="studio-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tab-general">Year &amp; Style</button>
+        <button class="tab-btn" data-tab="tab-banner">Banner Pics</button>
+        <button class="tab-btn" data-tab="tab-layout">Grid &amp; Sizes</button>
+        <button class="tab-btn" data-tab="tab-memories">Memories</button>
+      </nav>
+
+      <div class="sidebar-scroll">
+        <!-- TAB 1: Year & Branding & Theme -->
+        <section id="tab-general" class="tab-panel active">
+          <div class="ctrl-group">
+            <label class="ctrl-label">Calendar Year (1900 – 2100)</label>
+            <div class="year-stepper">
+              <button type="button" id="yearDecBtn" class="btn-step" title="Previous Year">−</button>
+              <input type="number" id="yearInput" min="1900" max="2100" value="2027">
+              <button type="button" id="yearIncBtn" class="btn-step" title="Next Year">+</button>
+            </div>
+            <div class="preset-chips">
+              <button type="button" class="chip year-preset" data-year="1947">1947</button>
+              <button type="button" class="chip year-preset" data-year="1990">1990</button>
+              <button type="button" class="chip year-preset" data-year="2026">2026</button>
+              <button type="button" class="chip year-preset" data-year="2027">2027</button>
+              <button type="button" class="chip year-preset" data-year="2050">2050</button>
+              <button type="button" class="chip year-preset" data-year="2100">2100</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="paperSizeSelect">Paper Size</label>
+            <select id="paperSizeSelect" class="ctrl-input">
+              <option value="21x30.5cm">Portrait Wall (21.0 × 30.5 cm)</option>
+              <option value="a4_portrait">A4 Portrait (21.0 × 29.7 cm)</option>
+              <option value="a4_landscape">A4 Landscape (29.7 × 21.0 cm)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="calNameInput">Calendar Title / Name</label>
+            <input type="text" id="calNameInput" class="ctrl-input" maxlength="40" value="AKVP" placeholder="e.g., AKVP">
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="calSubInput">Banner Subtitle</label>
+            <input type="text" id="calSubInput" class="ctrl-input" maxlength="100">
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-group half">
+              <label class="ctrl-label" for="titleFontSelect">Title Font</label>
+              <select id="titleFontSelect" class="ctrl-input"></select>
+            </div>
+            <div class="ctrl-group half">
+              <label class="ctrl-label">Title Size <span id="valTitlePt" class="val-tag">31pt</span></label>
+              <input type="range" id="titlePtSlider" min="16" max="44" step="0.5" value="31">
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Color Theme</label>
+            <div id="themeSwatches" class="theme-grid"></div>
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Header Logo</label>
+            <div class="logo-row">
+              <select id="logoSelect" class="ctrl-input"></select>
+              <label class="btn-secondary upload-lbl">
+                Upload Logo
+                <input type="file" id="logoUploadInput" accept="image/*" hidden>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: Banner Photos, Crop & Position -->
+        <section id="tab-banner" class="tab-panel">
+          <div class="ctrl-group">
+            <div class="row-between">
+              <label class="ctrl-label">Banner Portrait (<span id="activeMonthLabel">Jan</span>)</label>
+              <label class="btn-primary-sm upload-lbl">
+                + Upload Photo(s)
+                <input type="file" id="bannerUploadInput" accept="image/*" multiple hidden>
+              </label>
+            </div>
+            <p class="help-txt">Pick a portrait for this month, then crop or adjust X/Y position and zoom cleanly without harsh cutout damage.</p>
+            <div id="bannerGallery" class="banner-gallery"></div>
+            <div class="btn-row-2">
+              <button type="button" id="cropBannerBtn" class="btn-primary sm">Crop Selected Portrait</button>
+              <button type="button" id="applyAllBannerBtn" class="btn-secondary sm">Apply to All 12</button>
+            </div>
+            <div class="btn-row-2">
+              <button type="button" id="rotateBannerBtn" class="btn-secondary sm">Rotate Across 12 Months</button>
+              <button type="button" id="resetBannerPosBtn" class="btn-secondary sm">Reset Pic Position</button>
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <div class="sub-box-title">Adjust Picture Position &amp; Zoom (<span id="posMonthLabel">Jan</span>)</div>
+            <div class="ctrl-group">
+              <label class="ctrl-label">Horizontal Position (X) <span id="valPosX" class="val-tag">50%</span></label>
+              <input type="range" id="posXSlider" min="0" max="100" step="1" value="50">
+            </div>
+            <div class="ctrl-group">
+              <label class="ctrl-label">Vertical Position (Y) <span id="valPosY" class="val-tag">30%</span></label>
+              <input type="range" id="posYSlider" min="0" max="100" step="1" value="30">
+            </div>
+            <div class="ctrl-group" style="margin-bottom:0">
+              <label class="ctrl-label">Portrait Zoom <span id="valPicZoom" class="val-tag">100%</span></label>
+              <input type="range" id="picZoomSlider" min="100" max="220" step="2" value="100">
+            </div>
+          </div>
+
+          <div class="ctrl-row" style="margin-top:12px;">
+            <div class="ctrl-group half">
+              <label class="ctrl-label" for="bannerModeSelect">Picture Effect</label>
+              <select id="bannerModeSelect" class="ctrl-input">
+                <option value="color_sketch">Color Pencil Sketch</option>
+                <option value="graphite_sketch">Graphite Pencil Sketch</option>
+                <option value="soft_photo">Original Soft Vignette</option>
+                <option value="none">No Picture</option>
+              </select>
+            </div>
+            <div class="ctrl-group half">
+              <label class="ctrl-label" for="bannerFrameSelect">Frame Style</label>
+              <select id="bannerFrameSelect" class="ctrl-input">
+                <option value="matted">Matted Gold Frame</option>
+                <option value="arch">Temple Arch Frame</option>
+                <option value="soft">Soft Vignette Edge</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Banner Height <span id="valBannerH" class="val-tag">3.7cm</span></label>
+            <input type="range" id="bannerHSlider" min="2.2" max="6.5" step="0.05" value="3.7">
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Banner Picture Width <span id="valPicW" class="val-tag">4.15cm</span></label>
+            <input type="range" id="picWSlider" min="2.4" max="7.5" step="0.05" value="4.15">
+          </div>
+        </section>
+
+        <!-- TAB 3: Grid, Font & Icon Sizes -->
+        <section id="tab-layout" class="tab-panel">
+          <div class="ctrl-group">
+            <label class="ctrl-label">Date Grid Height <span id="valGridH" class="val-tag">16.6cm</span></label>
+            <input type="range" id="gridHSlider" min="11.0" max="20.2" step="0.1" value="16.6">
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">English Date Font Size <span id="valDatePt" class="val-tag">25pt</span></label>
+            <input type="range" id="datePtSlider" min="14" max="34" step="0.5" value="25">
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Cell Text Size (Tithi / Nakshatra / Event) <span id="valCellPt" class="val-tag">4.4pt</span></label>
+            <input type="range" id="cellPtSlider" min="3.2" max="6.8" step="0.1" value="4.4">
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Cell Icon / Family Pic Size <span id="valIconCm" class="val-tag">1.02cm</span></label>
+            <input type="range" id="iconCmSlider" min="0.50" max="1.65" step="0.02" value="1.02">
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Bottom Almanac Font Size <span id="valAlmPt" class="val-tag">5.75pt</span></label>
+            <input type="range" id="almPtSlider" min="4.4" max="7.5" step="0.05" value="5.75">
+          </div>
+
+          <div class="ctrl-group">
+            <button type="button" id="resetLayoutBtn" class="btn-secondary full-w">Reset Layout &amp; Sizes to Defaults</button>
+          </div>
+        </section>
+
+        <!-- TAB 4: Personal Memories, Icons & Family Portraits -->
+        <section id="tab-memories" class="tab-panel">
+          <form id="memoryForm" class="mem-form">
+            <div class="mem-form-hdr">
+              <strong id="memFormHeading">Add Memory / Special Day</strong>
+            </div>
+            <div class="ctrl-group">
+              <label class="ctrl-label" for="memTitle">Message / Name (Father, Mother, Wife, Kids...)</label>
+              <input type="text" id="memTitle" class="ctrl-input" required maxlength="60"
+                     placeholder="e.g., Happy Birthday Priya / Appa Memorial">
+            </div>
+            <div class="ctrl-row">
+              <div class="ctrl-group half">
+                <label class="ctrl-label" for="memMonth">Month</label>
+                <select id="memMonth" class="ctrl-input">
+                  <option value="1">January</option>
+                  <option value="2">February</option>
+                  <option value="3">March</option>
+                  <option value="4">April</option>
+                  <option value="5">May</option>
+                  <option value="6">June</option>
+                  <option value="7">July</option>
+                  <option value="8">August</option>
+                  <option value="9">September</option>
+                  <option value="10">October</option>
+                  <option value="11">November</option>
+                  <option value="12">December</option>
+                </select>
+              </div>
+              <div class="ctrl-group half">
+                <label class="ctrl-label" for="memDay">Day</label>
+                <input type="number" id="memDay" class="ctrl-input" min="1" max="31" value="15" required>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <div class="ctrl-group half">
+                <label class="ctrl-label" for="memCat">Occasion Type</label>
+                <select id="memCat" class="ctrl-input">
+                  <option value="birthday">Birthday</option>
+                  <option value="anniversary">Anniversary</option>
+                  <option value="memorial">Memorial / Remembrance</option>
+                  <option value="celebration">Celebration / Family</option>
+                </select>
+              </div>
+              <div class="ctrl-group half">
+                <label class="ctrl-label" for="memYearMode">Repeat</label>
+                <select id="memYearMode" class="ctrl-input">
+                  <option value="recurring">Every Year</option>
+                  <option value="specific">Selected Year Only</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <label class="ctrl-label">Choose Memory Icon</label>
+              <div id="memIconPicker" class="icon-picker-grid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="row-between">
+                <label class="ctrl-label" style="margin:0;">Family Photo (Father / Mother / Wife)</label>
+                <label class="btn-primary-sm upload-lbl">
+                  + Upload Photo
+                  <input type="file" id="memPicUploadInput" accept="image/*" hidden>
+                </label>
+              </div>
+              <div class="mem-pic-selected-row" id="memPicPreviewBar">
+                <span class="help-txt" style="margin:0;">No photo selected — using icon above</span>
+              </div>
+              <div id="memPicGallery" class="mem-pic-gallery"></div>
+            </div>
+
+            <div class="btn-row-2">
+              <button type="submit" id="memSaveBtn" class="btn-primary">+ Add Memory</button>
+              <button type="button" id="memCancelBtn" class="btn-secondary hidden">Cancel</button>
+            </div>
+          </form>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Saved Family Memories (<span id="memCount">0</span>)</label>
+            <div id="memoriesList" class="memories-list"></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" id="printBtn" class="btn-secondary">Print Preview</button>
+        <button type="button" id="exportPdfBtn" class="btn-primary">Download 12-Page PDF</button>
+      </div>
+    </aside>
+
+    <!-- Right Preview Pane -->
+    <main class="preview-pane">
+      <div class="preview-toolbar no-print">
+        <div class="month-pills" id="monthPills">
+          <button type="button" class="m-pill active" data-month="1">Jan</button>
+          <button type="button" class="m-pill" data-month="2">Feb</button>
+          <button type="button" class="m-pill" data-month="3">Mar</button>
+          <button type="button" class="m-pill" data-month="4">Apr</button>
+          <button type="button" class="m-pill" data-month="5">May</button>
+          <button type="button" class="m-pill" data-month="6">Jun</button>
+          <button type="button" class="m-pill" data-month="7">Jul</button>
+          <button type="button" class="m-pill" data-month="8">Aug</button>
+          <button type="button" class="m-pill" data-month="9">Sep</button>
+          <button type="button" class="m-pill" data-month="10">Oct</button>
+          <button type="button" class="m-pill" data-month="11">Nov</button>
+          <button type="button" class="m-pill" data-month="12">Dec</button>
+          <button type="button" class="m-pill m-pill-all" data-month="all">All 12</button>
+        </div>
+
+        <div class="zoom-controls">
+          <label for="zoomSlider">Zoom <span id="zoomVal">85%</span></label>
+          <input type="range" id="zoomSlider" min="45" max="140" step="5" value="85">
+        </div>
+      </div>
+
+      <div class="preview-stage-scroll">
+        <div id="previewScaleBox" class="preview-scale-box">
+          <div id="calendarCanvas" class="calendar-sheet-scope">
+            <div class="loading-box">Loading Tamil Calendar...</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Interactive Crop & Adjust Position Modal (Shared for Banner Pics & Memory Portraits) -->
+  <div id="cropModal" class="crop-modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="crop-dialog">
+      <div class="crop-hdr">
+        <h2 id="cropModalTitle">Crop &amp; Adjust Picture Position</h2>
+        <button type="button" id="cropCloseBtn" class="icon-btn">✕</button>
+      </div>
+      <p class="crop-hint">Drag inside the bright frame to reposition, or drag the bottom-right corner handle to resize your crop.</p>
+
+      <div class="crop-stage-wrap">
+        <div id="cropStage" class="crop-stage">
+          <img id="cropImg" src="" alt="Crop source">
+          <div id="cropBox" class="crop-box">
+            <div class="crop-grid-lines"></div>
+            <div id="cropHandleSE" class="crop-handle se" title="Drag to resize"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="cropMemEffectRow" class="crop-effect-row hidden">
+        <label class="ctrl-label" style="margin:0;">Family Portrait Finish:</label>
+        <select id="cropMemEffectSelect" class="ctrl-input" style="width:auto;">
+          <option value="photo">Original Color Photo</option>
+          <option value="color_sketch">Color Pencil Sketch</option>
+        </select>
+      </div>
+
+      <div class="crop-ftr">
+        <div class="crop-quick-btns">
+          <button type="button" id="cropCenterBtn" class="btn-secondary sm">Center</button>
+          <button type="button" id="cropFullBtn" class="btn-secondary sm">Full Frame</button>
+        </div>
+        <div class="crop-apply-btns">
+          <button type="button" id="cropCancelBtn" class="btn-secondary">Cancel</button>
+          <button type="button" id="cropApplyBtn" class="btn-primary">Apply Crop &amp; Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/studio.js"></script>
+</body>
+</html>

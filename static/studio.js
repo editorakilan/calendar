@@ -1,0 +1,936 @@
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+
+const THEME_META = {
+  maroon_gold:     { label: "Maroon & Gold",   color: "#7C131D" },
+  navy_gold:       { label: "Navy & Gold",     color: "#1E3A8A" },
+  emerald_gold:    { label: "Emerald & Gold",  color: "#065F46" },
+  plum_rosegold:   { label: "Plum & Rose",     color: "#701A75" },
+  classic_crimson: { label: "Classic Crimson", color: "#991B1B" },
+};
+
+const MEMORY_ICON_CHOICES = [
+  { id: "auto",     emoji: "✨", label: "Auto" },
+  { id: "cake",     emoji: "🎂", label: "Cake" },
+  { id: "rings",    emoji: "💍", label: "Rings" },
+  { id: "heart",    emoji: "❤️", label: "Heart" },
+  { id: "lamp",     emoji: "🪔", label: "Lamp" },
+  { id: "flower",   emoji: "🪷", label: "Flower" },
+  { id: "family",   emoji: "👨‍👩‍👧", label: "Family" },
+  { id: "crown",    emoji: "👑", label: "Crown" },
+  { id: "star",     emoji: "⭐", label: "Star" },
+  { id: "confetti", emoji: "🎉", label: "Party" },
+];
+
+const LAYOUT_DEFAULTS = {
+  banner_height_cm: 3.7,
+  banner_pic_width_cm: 4.15,
+  grid_height_cm: 16.6,
+  date_font_pt: 25,
+  cell_text_pt: 4.4,
+  icon_size_cm: 1.02,
+  almanac_font_pt: 5.75,
+  title_font_pt: 31,
+};
+
+let state = {
+  settings: {},
+  memories: [],
+  banners: [],
+  logos: [],
+  memory_pics: [],
+  themes: [],
+  fonts: [],
+  paper_sizes: [],
+  activeMonth: 1, // 1..12 or "all"
+  editingMemoryId: null,
+  selectedMemIcon: "auto",
+  selectedMemPhotoId: "",
+  memPhotoVer: 1,
+};
+
+let cropCtx = {
+  mode: null,       // "banner" | "mem_new" | "mem_existing"
+  bannerId: null,
+  photoId: null,
+  fileObj: null,
+  aspect: 540 / 460,
+  box: { x: 0.1, y: 0.05, w: 0.8, h: 0.85 },
+};
+
+let renderTimer = null;
+let saveTimer = null;
+
+function setStatus(text, busy = false) {
+  const pill = document.getElementById("statusPill");
+  pill.textContent = text;
+  pill.classList.toggle("busy", busy);
+}
+
+function scheduleSaveSettings() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state.settings),
+      });
+    } catch (err) {
+      console.error("Failed to save settings:", err);
+    }
+  }, 280);
+}
+
+function scheduleRender(delay = 140) {
+  scheduleSaveSettings();
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(renderPreview, delay);
+}
+
+function getEffectiveMonthForBanner() {
+  return state.activeMonth === "all" ? 1 : parseInt(state.activeMonth, 10);
+}
+
+function getMonthBannerAdjustment(m) {
+  const adjMap = state.settings.banner_adjustments || {};
+  return adjMap[String(m)] || { pos_x: 50, pos_y: 30, zoom: 1.0 };
+}
+
+function applyLiveBannerPos() {
+  const m = getEffectiveMonthForBanner();
+  const adj = getMonthBannerAdjustment(m);
+  const pageEl = document.querySelector(`.month-page[data-month="${m}"] .hero-portrait`);
+  if (pageEl) {
+    pageEl.style.objectPosition = `${adj.pos_x}% ${adj.pos_y}%`;
+    pageEl.style.transform = `scale(${adj.zoom})`;
+    pageEl.style.transformOrigin = `${adj.pos_x}% ${adj.pos_y}%`;
+  }
+}
+
+function applyLiveCssVars() {
+  const canvas = document.getElementById("calendarCanvas");
+  const s = state.settings;
+  if (!canvas || !s) return;
+
+  const datePt = parseFloat(s.date_font_pt || 25);
+  const date6Pt = (datePt * 0.84).toFixed(1);
+  canvas.style.setProperty("--cal-title-pt", `${s.title_font_pt || 31}pt`);
+  canvas.style.setProperty("--cal-banner-h", `${s.banner_height_cm || 3.7}cm`);
+  canvas.style.setProperty("--cal-pic-w", `${s.banner_pic_width_cm || 4.15}cm`);
+  canvas.style.setProperty("--cal-grid-h", `${s.grid_height_cm || 16.6}cm`);
+  canvas.style.setProperty("--cal-date-pt", `${datePt}pt`);
+  canvas.style.setProperty("--cal-date6-pt", `${date6Pt}pt`);
+  canvas.style.setProperty("--cal-cell-pt", `${s.cell_text_pt || 4.4}pt`);
+  canvas.style.setProperty("--cal-icon-cm", `${s.icon_size_cm || 1.02}cm`);
+  canvas.style.setProperty("--cal-alm-pt", `${s.almanac_font_pt || 5.75}pt`);
+}
+
+async function renderPreview() {
+  setStatus("Rendering...", true);
+  try {
+    const resp = await fetch("/api/render", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        settings: state.settings,
+        memories: state.memories,
+        month: state.activeMonth,
+      }),
+    });
+    const data = await resp.json();
+    document.getElementById("calendarDynamicStyle").textContent = data.css;
+    document.getElementById("calendarCanvas").innerHTML = data.html;
+    applyLiveCssVars();
+    setStatus(`Ready (${data.year})`, false);
+  } catch (err) {
+    console.error("Render error:", err);
+    setStatus("Render Error", false);
+  }
+}
+
+function syncBannerPosSliders() {
+  const m = getEffectiveMonthForBanner();
+  const mShort = MONTH_NAMES[m - 1].slice(0, 3);
+  document.getElementById("posMonthLabel").textContent = mShort;
+  const adj = getMonthBannerAdjustment(m);
+  document.getElementById("posXSlider").value = adj.pos_x;
+  document.getElementById("valPosX").textContent = `${adj.pos_x}%`;
+  document.getElementById("posYSlider").value = adj.pos_y;
+  document.getElementById("valPosY").textContent = `${adj.pos_y}%`;
+  const zPct = Math.round((adj.zoom || 1.0) * 100);
+  document.getElementById("picZoomSlider").value = zPct;
+  document.getElementById("valPicZoom").textContent = `${zPct}%`;
+}
+
+function syncControlsFromSettings() {
+  const s = state.settings;
+  document.getElementById("yearInput").value = s.year || 2027;
+  document.getElementById("paperSizeSelect").value = s.paper_size || "21x30.5cm";
+  document.getElementById("calNameInput").value = s.calendar_name || "AKVP";
+  document.getElementById("calSubInput").value = s.calendar_subtitle || "";
+  document.getElementById("titleFontSelect").value = s.title_font || "Castellar";
+  document.getElementById("bannerModeSelect").value = s.banner_mode || "color_sketch";
+  document.getElementById("bannerFrameSelect").value = s.banner_frame || "matted";
+  document.getElementById("logoSelect").value = s.logo_id || "gopuram";
+
+  const sliders = [
+    ["titlePtSlider", "valTitlePt", "title_font_pt", "pt"],
+    ["bannerHSlider", "valBannerH", "banner_height_cm", "cm"],
+    ["picWSlider", "valPicW", "banner_pic_width_cm", "cm"],
+    ["gridHSlider", "valGridH", "grid_height_cm", "cm"],
+    ["datePtSlider", "valDatePt", "date_font_pt", "pt"],
+    ["cellPtSlider", "valCellPt", "cell_text_pt", "pt"],
+    ["iconCmSlider", "valIconCm", "icon_size_cm", "cm"],
+    ["almPtSlider", "valAlmPt", "almanac_font_pt", "pt"],
+  ];
+  for (const [elId, lblId, key, unit] of sliders) {
+    const val = s[key] ?? LAYOUT_DEFAULTS[key];
+    document.getElementById(elId).value = val;
+    document.getElementById(lblId).textContent = `${val}${unit}`;
+  }
+
+  document.querySelectorAll(".year-preset").forEach((btn) => {
+    btn.classList.toggle("active", parseInt(btn.dataset.year, 10) === parseInt(s.year, 10));
+  });
+  renderThemes();
+  renderBannerGallery();
+  syncBannerPosSliders();
+}
+
+function renderThemes() {
+  const wrap = document.getElementById("themeSwatches");
+  wrap.innerHTML = "";
+  for (const key of state.themes) {
+    const meta = THEME_META[key] || { label: key, color: "#7C131D" };
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "theme-card" + (state.settings.theme === key ? " active" : "");
+    btn.innerHTML = `<span class="swatch-dot" style="background:${meta.color}"></span><span>${meta.label}</span>`;
+    btn.onclick = () => {
+      state.settings.theme = key;
+      renderThemes();
+      scheduleRender(50);
+    };
+    wrap.appendChild(btn);
+  }
+}
+
+function renderFontsAndLogos() {
+  const fSel = document.getElementById("titleFontSelect");
+  fSel.innerHTML = state.fonts.map((f) => `<option value="${f}">${f}</option>`).join("");
+
+  const lSel = document.getElementById("logoSelect");
+  lSel.innerHTML = state.logos.map((l) => `<option value="${l.id}">${l.label}</option>`).join("");
+  lSel.value = state.settings.logo_id || "gopuram";
+}
+
+function renderBannerGallery() {
+  const m = getEffectiveMonthForBanner();
+  document.getElementById("activeMonthLabel").textContent = MONTH_NAMES[m - 1].slice(0, 3);
+  const assign = state.settings.banner_assignments || {};
+  const selectedId = assign[String(m)] || "default_1";
+  const ver = state.settings.crop_version || 0;
+
+  const gal = document.getElementById("bannerGallery");
+  gal.innerHTML = "";
+  for (const b of state.banners) {
+    const div = document.createElement("div");
+    div.className = "banner-item" + (b.id === selectedId ? " active" : "");
+    div.title = `Assign ${b.label} to ${MONTH_NAMES[m - 1]}`;
+    div.innerHTML = `<img src="${b.thumb}?v=${ver}" alt="${b.label}"><span>${b.label}</span>`;
+    div.onclick = () => {
+      if (!state.settings.banner_assignments) state.settings.banner_assignments = {};
+      state.settings.banner_assignments[String(m)] = b.id;
+      if (state.settings.banner_mode === "none") {
+        state.settings.banner_mode = "color_sketch";
+        document.getElementById("bannerModeSelect").value = "color_sketch";
+      }
+      renderBannerGallery();
+      scheduleRender(40);
+    };
+    gal.appendChild(div);
+  }
+}
+
+function renderMemIconPicker() {
+  const grid = document.getElementById("memIconPicker");
+  grid.innerHTML = "";
+  for (const ic of MEMORY_ICON_CHOICES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ico-choice" + (state.selectedMemIcon === ic.id ? " active" : "");
+    btn.innerHTML = `<span style="font-size:15px;line-height:1;">${ic.emoji}</span><span>${ic.label}</span>`;
+    btn.onclick = () => {
+      state.selectedMemIcon = ic.id;
+      renderMemIconPicker();
+    };
+    grid.appendChild(btn);
+  }
+}
+
+function renderMemPicSelector() {
+  const bar = document.getElementById("memPicPreviewBar");
+  const gal = document.getElementById("memPicGallery");
+
+  if (state.selectedMemPhotoId) {
+    const src = `/uploads/memories/${state.selectedMemPhotoId}?v=${state.memPhotoVer}`;
+    bar.innerHTML = `
+      <img src="${src}" alt="Selected">
+      <div style="flex:1;min-width:0;font-size:11px;color:#f8fafc;">Family Photo Selected</div>
+      <button type="button" id="cropMemExistingBtn" class="icon-btn">Crop</button>
+      <button type="button" id="clearMemPicBtn" class="icon-btn del">Remove</button>
+    `;
+    document.getElementById("cropMemExistingBtn").onclick = () => openCropForExistingMemPic(state.selectedMemPhotoId);
+    document.getElementById("clearMemPicBtn").onclick = () => {
+      state.selectedMemPhotoId = "";
+      renderMemPicSelector();
+    };
+  } else {
+    bar.innerHTML = `<span class="help-txt" style="margin:0;">No photo selected — using icon above (upload Father, Mother, Wife or family pic!)</span>`;
+  }
+
+  gal.innerHTML = "";
+  for (const p of state.memory_pics) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mem-pic-thumb" + (state.selectedMemPhotoId === p.id ? " active" : "");
+    btn.title = p.label;
+    btn.innerHTML = `<img src="${p.thumb}?v=${state.memPhotoVer}" alt="${escapeHtml(p.label)}">`;
+    btn.onclick = () => {
+      state.selectedMemPhotoId = p.id;
+      renderMemPicSelector();
+    };
+    gal.appendChild(btn);
+  }
+}
+
+function renderMemoriesList() {
+  const list = document.getElementById("memoriesList");
+  document.getElementById("memCount").textContent = String(state.memories.length);
+  if (!state.memories.length) {
+    list.innerHTML = `<p class="help-txt">No memories added yet. Add birthdays, anniversaries, or memorial dates with family portraits &amp; icons above.</p>`;
+    return;
+  }
+
+  const sorted = [...state.memories].sort((a, b) => (a.month - b.month) || (a.day - b.day));
+  list.innerHTML = "";
+  for (const mem of sorted) {
+    const card = document.createElement("div");
+    card.className = "mem-card";
+    const mName = MONTH_NAMES[(mem.month || 1) - 1].slice(0, 3);
+    const yrTxt = mem.year ? ` • ${mem.year} only` : " • Every Year";
+
+    if (mem.photo_id) {
+      const img = document.createElement("img");
+      img.className = "mem-thumb-mini";
+      img.src = `/uploads/memories/${mem.photo_id}?v=${mem.photo_ver || state.memPhotoVer}`;
+      img.alt = "";
+      card.appendChild(img);
+    }
+
+    const info = document.createElement("div");
+    info.className = "mem-info";
+    info.title = "Click to jump to this month";
+    const icoMeta = MEMORY_ICON_CHOICES.find((x) => x.id === (mem.icon_id || "auto"));
+    const tag = mem.photo_id ? "Photo" : (icoMeta ? icoMeta.emoji : mem.category);
+    info.innerHTML = `<div class="mem-title">${escapeHtml(mem.title)}</div>
+      <div class="mem-meta">${mName} ${mem.day} • ${tag} • ${mem.category}${yrTxt}</div>`;
+    info.onclick = () => switchMonth(mem.month);
+
+    const actions = document.createElement("div");
+    actions.className = "mem-actions";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "icon-btn";
+    editBtn.textContent = "Edit";
+    editBtn.onclick = () => startEditMemory(mem);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "icon-btn del";
+    delBtn.textContent = "✕";
+    delBtn.onclick = () => deleteMemory(mem.id);
+
+    actions.append(editBtn, delBtn);
+    card.append(info, actions);
+    list.appendChild(card);
+  }
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+async function persistMemories() {
+  await fetch("/api/memories", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ memories: state.memories }),
+  });
+  renderMemoriesList();
+  renderPreview();
+}
+
+function startEditMemory(mem) {
+  state.editingMemoryId = mem.id;
+  document.getElementById("memFormHeading").textContent = "Edit Memory";
+  document.getElementById("memTitle").value = mem.title;
+  document.getElementById("memMonth").value = String(mem.month);
+  document.getElementById("memDay").value = String(mem.day);
+  document.getElementById("memCat").value = mem.category || "birthday";
+  document.getElementById("memYearMode").value = mem.year ? "specific" : "recurring";
+  state.selectedMemIcon = mem.icon_id || "auto";
+  state.selectedMemPhotoId = mem.photo_id || "";
+  renderMemIconPicker();
+  renderMemPicSelector();
+  document.getElementById("memSaveBtn").textContent = "Update Memory";
+  document.getElementById("memCancelBtn").classList.remove("hidden");
+}
+
+function resetMemoryForm() {
+  state.editingMemoryId = null;
+  document.getElementById("memFormHeading").textContent = "Add Memory / Special Day";
+  document.getElementById("memTitle").value = "";
+  state.selectedMemIcon = "auto";
+  state.selectedMemPhotoId = "";
+  renderMemIconPicker();
+  renderMemPicSelector();
+  document.getElementById("memSaveBtn").textContent = "+ Add Memory";
+  document.getElementById("memCancelBtn").classList.add("hidden");
+}
+
+async function deleteMemory(id) {
+  state.memories = state.memories.filter((m) => m.id !== id);
+  if (state.editingMemoryId === id) resetMemoryForm();
+  await persistMemories();
+}
+
+function switchMonth(monthVal) {
+  state.activeMonth = monthVal === "all" ? "all" : parseInt(monthVal, 10);
+  document.querySelectorAll(".m-pill").forEach((btn) => {
+    const bv = btn.dataset.month === "all" ? "all" : parseInt(btn.dataset.month, 10);
+    btn.classList.toggle("active", bv === state.activeMonth);
+  });
+  renderBannerGallery();
+  syncBannerPosSliders();
+  renderPreview();
+}
+
+function applyZoom(pct) {
+  document.getElementById("zoomVal").textContent = `${pct}%`;
+  document.getElementById("previewScaleBox").style.transform = `scale(${pct / 100})`;
+}
+
+/* ==================== Interactive Crop Modal ==================== */
+function layoutCropBox() {
+  const img = document.getElementById("cropImg");
+  const boxEl = document.getElementById("cropBox");
+  const w = img.clientWidth;
+  const h = img.clientHeight;
+  if (!w || !h) return;
+  const b = cropCtx.box;
+  boxEl.style.left = `${b.x * w}px`;
+  boxEl.style.top = `${b.y * h}px`;
+  boxEl.style.width = `${b.w * w}px`;
+  boxEl.style.height = `${b.h * h}px`;
+}
+
+function resetCropBoxToCenter() {
+  const img = document.getElementById("cropImg");
+  const iw = img.naturalWidth || 1000;
+  const ih = img.naturalHeight || 1000;
+  const targetRatio = cropCtx.aspect; // width / height
+  const imgRatio = iw / ih;
+  let nw, nh;
+  if (imgRatio > targetRatio) {
+    nh = 0.84;
+    nw = (nh * ih * targetRatio) / iw;
+  } else {
+    nw = 0.84;
+    nh = (nw * iw) / (targetRatio * ih);
+  }
+  cropCtx.box = {
+    x: Math.max(0, (1 - nw) / 2),
+    y: Math.max(0, (1 - nh) / 3),
+    w: Math.min(1, nw),
+    h: Math.min(1, nh),
+  };
+  layoutCropBox();
+}
+
+function openCropModal(title, srcUrl, aspect, showEffectRow) {
+  cropCtx.aspect = aspect;
+  document.getElementById("cropModalTitle").textContent = title;
+  document.getElementById("cropMemEffectRow").classList.toggle("hidden", !showEffectRow);
+  const img = document.getElementById("cropImg");
+  img.onload = () => resetCropBoxToCenter();
+  img.src = srcUrl;
+  document.getElementById("cropModal").classList.remove("hidden");
+}
+
+function openCropForBanner() {
+  const m = getEffectiveMonthForBanner();
+  const assign = state.settings.banner_assignments || {};
+  const bannerId = assign[String(m)] || "default_1";
+  cropCtx.mode = "banner";
+  cropCtx.bannerId = bannerId;
+  cropCtx.fileObj = null;
+  cropCtx.photoId = null;
+  openCropModal(`Crop Banner Portrait (${MONTH_NAMES[m - 1]})`, `/api/banner-source/${bannerId}?t=${Date.now()}`, 540 / 460, false);
+}
+
+function openCropForNewMemPic(file) {
+  cropCtx.mode = "mem_new";
+  cropCtx.fileObj = file;
+  cropCtx.photoId = null;
+  const reader = new FileReader();
+  reader.onload = () => openCropModal("Crop Loved One Portrait (1:1)", reader.result, 1.0, true);
+  reader.readAsDataURL(file);
+}
+
+function openCropForExistingMemPic(photoId) {
+  cropCtx.mode = "mem_existing";
+  cropCtx.photoId = photoId;
+  cropCtx.fileObj = null;
+  openCropModal("Re-Crop Family Portrait (1:1)", `/api/memory-pic-source/${photoId}?t=${Date.now()}`, 1.0, true);
+}
+
+function bindCropInteractions() {
+  const boxEl = document.getElementById("cropBox");
+  const handleEl = document.getElementById("cropHandleSE");
+  const imgEl = document.getElementById("cropImg");
+
+  let dragType = null; // "move" | "resize"
+  let startX = 0, startY = 0;
+  let startBox = null;
+
+  boxEl.addEventListener("pointerdown", (e) => {
+    if (e.target === handleEl) return;
+    e.preventDefault();
+    dragType = "move";
+    startX = e.clientX;
+    startY = e.clientY;
+    startBox = { ...cropCtx.box };
+    boxEl.setPointerCapture(e.pointerId);
+  });
+
+  handleEl.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragType = "resize";
+    startX = e.clientX;
+    startY = e.clientY;
+    startBox = { ...cropCtx.box };
+    handleEl.setPointerCapture(e.pointerId);
+  });
+
+  const onMove = (e) => {
+    if (!dragType) return;
+    const iw = imgEl.clientWidth || 1;
+    const ih = imgEl.clientHeight || 1;
+    const dx = (e.clientX - startX) / iw;
+    const dy = (e.clientY - startY) / ih;
+
+    if (dragType === "move") {
+      cropCtx.box.x = Math.max(0, Math.min(1 - startBox.w, startBox.x + dx));
+      cropCtx.box.y = Math.max(0, Math.min(1 - startBox.h, startBox.y + dy));
+    } else if (dragType === "resize") {
+      let nw = Math.max(0.12, Math.min(1 - startBox.x, startBox.w + dx));
+      let nh = (nw * iw) / (cropCtx.aspect * ih);
+      if (startBox.y + nh > 1) {
+        nh = 1 - startBox.y;
+        nw = (nh * ih * cropCtx.aspect) / iw;
+      }
+      cropCtx.box.w = Math.max(0.08, nw);
+      cropCtx.box.h = Math.max(0.08, nh);
+    }
+    layoutCropBox();
+  };
+
+  const onUp = () => { dragType = null; };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+
+  document.getElementById("cropCenterBtn").onclick = resetCropBoxToCenter;
+  document.getElementById("cropFullBtn").onclick = () => {
+    cropCtx.box = { x: 0, y: 0, w: 1, h: 1 };
+    layoutCropBox();
+  };
+
+  const closeModal = () => document.getElementById("cropModal").classList.add("hidden");
+  document.getElementById("cropCloseBtn").onclick = closeModal;
+  document.getElementById("cropCancelBtn").onclick = closeModal;
+
+  document.getElementById("cropApplyBtn").onclick = async () => {
+    const btn = document.getElementById("cropApplyBtn");
+    btn.disabled = true;
+    btn.textContent = "Applying...";
+    try {
+      if (cropCtx.mode === "banner") {
+        const resp = await fetch("/api/crop-banner", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ banner_id: cropCtx.bannerId, crop: cropCtx.box }),
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          state.settings.crop_version = data.crop_version;
+          renderBannerGallery();
+          await renderPreview();
+        }
+      } else if (cropCtx.mode === "mem_new" && cropCtx.fileObj) {
+        const fd = new FormData();
+        fd.append("file", cropCtx.fileObj);
+        fd.append("crop", JSON.stringify(cropCtx.box));
+        fd.append("effect", document.getElementById("cropMemEffectSelect").value);
+        const resp = await fetch("/api/upload-memory-pic", { method: "POST", body: fd });
+        const data = await resp.json();
+        if (data.ok) {
+          state.memory_pics = data.memory_pics;
+          state.selectedMemPhotoId = data.photo_id;
+          state.memPhotoVer += 1;
+          renderMemPicSelector();
+        }
+      } else if (cropCtx.mode === "mem_existing" && cropCtx.photoId) {
+        const resp = await fetch("/api/crop-memory-pic", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            photo_id: cropCtx.photoId,
+            crop: cropCtx.box,
+            effect: document.getElementById("cropMemEffectSelect").value,
+          }),
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          state.memPhotoVer += 1;
+          for (const mem of state.memories) {
+            if (mem.photo_id === cropCtx.photoId) mem.photo_ver = state.memPhotoVer;
+          }
+          renderMemPicSelector();
+          await persistMemories();
+        }
+      }
+      closeModal();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Apply Crop & Save";
+    }
+  };
+}
+
+function bindEvents() {
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+    };
+  });
+
+  // Month switcher
+  document.querySelectorAll(".m-pill").forEach((btn) => {
+    btn.onclick = () => switchMonth(btn.dataset.month);
+  });
+
+  // Zoom
+  const zoomSlider = document.getElementById("zoomSlider");
+  zoomSlider.oninput = () => applyZoom(parseInt(zoomSlider.value, 10));
+  applyZoom(parseInt(zoomSlider.value, 10));
+
+  // Year controls
+  const clampYear = (y) => Math.max(1900, Math.min(2100, parseInt(y, 10) || 2027));
+  const setYear = (y) => {
+    const ny = clampYear(y);
+    state.settings.year = ny;
+    document.getElementById("yearInput").value = ny;
+    document.querySelectorAll(".year-preset").forEach((btn) => {
+      btn.classList.toggle("active", parseInt(btn.dataset.year, 10) === ny);
+    });
+    scheduleRender(120);
+  };
+  document.getElementById("yearDecBtn").onclick = () => setYear((state.settings.year || 2027) - 1);
+  document.getElementById("yearIncBtn").onclick = () => setYear((state.settings.year || 2027) + 1);
+  document.getElementById("yearInput").onchange = (e) => setYear(e.target.value);
+  document.querySelectorAll(".year-preset").forEach((btn) => {
+    btn.onclick = () => setYear(btn.dataset.year);
+  });
+
+  // Branding & dropdowns
+  document.getElementById("paperSizeSelect").onchange = (e) => {
+    state.settings.paper_size = e.target.value;
+    scheduleRender(40);
+  };
+  document.getElementById("calNameInput").oninput = (e) => {
+    state.settings.calendar_name = e.target.value;
+    scheduleRender(220);
+  };
+  document.getElementById("calSubInput").oninput = (e) => {
+    state.settings.calendar_subtitle = e.target.value;
+    scheduleRender(220);
+  };
+  document.getElementById("titleFontSelect").onchange = (e) => {
+    state.settings.title_font = e.target.value;
+    scheduleRender(40);
+  };
+  document.getElementById("logoSelect").onchange = (e) => {
+    state.settings.logo_id = e.target.value;
+    scheduleRender(40);
+  };
+  document.getElementById("bannerModeSelect").onchange = (e) => {
+    state.settings.banner_mode = e.target.value;
+    scheduleRender(40);
+  };
+  document.getElementById("bannerFrameSelect").onchange = (e) => {
+    state.settings.banner_frame = e.target.value;
+    scheduleRender(40);
+  };
+
+  // Banner Pos X/Y & Zoom sliders (instant update per month!)
+  const updateBannerPos = (field, rawVal) => {
+    const m = String(getEffectiveMonthForBanner());
+    if (!state.settings.banner_adjustments) state.settings.banner_adjustments = {};
+    const cur = state.settings.banner_adjustments[m] || { pos_x: 50, pos_y: 30, zoom: 1.0 };
+    cur[field] = rawVal;
+    state.settings.banner_adjustments[m] = cur;
+    applyLiveBannerPos();
+    scheduleSaveSettings();
+  };
+  document.getElementById("posXSlider").oninput = (e) => {
+    const v = parseInt(e.target.value, 10);
+    document.getElementById("valPosX").textContent = `${v}%`;
+    updateBannerPos("pos_x", v);
+  };
+  document.getElementById("posYSlider").oninput = (e) => {
+    const v = parseInt(e.target.value, 10);
+    document.getElementById("valPosY").textContent = `${v}%`;
+    updateBannerPos("pos_y", v);
+  };
+  document.getElementById("picZoomSlider").oninput = (e) => {
+    const pct = parseInt(e.target.value, 10);
+    document.getElementById("valPicZoom").textContent = `${pct}%`;
+    updateBannerPos("zoom", pct / 100.0);
+  };
+  document.getElementById("resetBannerPosBtn").onclick = () => {
+    const m = String(getEffectiveMonthForBanner());
+    if (!state.settings.banner_adjustments) state.settings.banner_adjustments = {};
+    state.settings.banner_adjustments[m] = { pos_x: 50, pos_y: 30, zoom: 1.0 };
+    syncBannerPosSliders();
+    applyLiveBannerPos();
+    scheduleSaveSettings();
+  };
+  document.getElementById("cropBannerBtn").onclick = openCropForBanner;
+
+  // Instant CSS size sliders
+  const sliderSpecs = [
+    ["titlePtSlider", "valTitlePt", "title_font_pt", "pt"],
+    ["bannerHSlider", "valBannerH", "banner_height_cm", "cm"],
+    ["picWSlider", "valPicW", "banner_pic_width_cm", "cm"],
+    ["gridHSlider", "valGridH", "grid_height_cm", "cm"],
+    ["datePtSlider", "valDatePt", "date_font_pt", "pt"],
+    ["cellPtSlider", "valCellPt", "cell_text_pt", "pt"],
+    ["iconCmSlider", "valIconCm", "icon_size_cm", "cm"],
+    ["almPtSlider", "valAlmPt", "almanac_font_pt", "pt"],
+  ];
+  for (const [elId, lblId, key, unit] of sliderSpecs) {
+    const el = document.getElementById(elId);
+    el.oninput = () => {
+      const v = parseFloat(el.value);
+      state.settings[key] = v;
+      document.getElementById(lblId).textContent = `${v}${unit}`;
+      applyLiveCssVars();
+      scheduleSaveSettings();
+    };
+  }
+
+  document.getElementById("resetLayoutBtn").onclick = () => {
+    Object.assign(state.settings, LAYOUT_DEFAULTS);
+    syncControlsFromSettings();
+    applyLiveCssVars();
+    scheduleRender(40);
+  };
+
+  document.getElementById("applyAllBannerBtn").onclick = () => {
+    const m = getEffectiveMonthForBanner();
+    const cur = (state.settings.banner_assignments || {})[String(m)] || "default_1";
+    const nextAssign = {};
+    for (let i = 1; i <= 12; i++) nextAssign[String(i)] = cur;
+    state.settings.banner_assignments = nextAssign;
+    renderBannerGallery();
+    scheduleRender(40);
+  };
+
+  document.getElementById("rotateBannerBtn").onclick = () => {
+    if (!state.banners.length) return;
+    const nextAssign = {};
+    for (let i = 1; i <= 12; i++) {
+      nextAssign[String(i)] = state.banners[(i - 1) % state.banners.length].id;
+    }
+    state.settings.banner_assignments = nextAssign;
+    renderBannerGallery();
+    scheduleRender(40);
+  };
+
+  document.getElementById("bannerUploadInput").onchange = async (e) => {
+    const files = e.target.files;
+    if (!files || !files.length) return;
+    setStatus("Processing Sketch...", true);
+    const fd = new FormData();
+    for (const f of files) fd.append("files", f);
+    try {
+      const resp = await fetch("/api/upload-banner", { method: "POST", body: fd });
+      const data = await resp.json();
+      if (data.ok) {
+        state.banners = data.banners;
+        if (data.created && data.created.length) {
+          const m = getEffectiveMonthForBanner();
+          if (!state.settings.banner_assignments) state.settings.banner_assignments = {};
+          state.settings.banner_assignments[String(m)] = data.created[0].id;
+        }
+        renderBannerGallery();
+        await renderPreview();
+      }
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  document.getElementById("memPicUploadInput").onchange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    e.target.value = "";
+    openCropForNewMemPic(f);
+  };
+
+  document.getElementById("logoUploadInput").onchange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    setStatus("Uploading Logo...", true);
+    const fd = new FormData();
+    fd.append("file", f);
+    try {
+      const resp = await fetch("/api/upload-logo", { method: "POST", body: fd });
+      const data = await resp.json();
+      if (data.ok) {
+        state.logos = data.logos;
+        state.settings.logo_id = data.logo_id;
+        renderFontsAndLogos();
+        await renderPreview();
+      }
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  document.getElementById("memoryForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const title = document.getElementById("memTitle").value.trim();
+    if (!title) return;
+    const month = Math.max(1, Math.min(12, parseInt(document.getElementById("memMonth").value, 10)));
+    const day = Math.max(1, Math.min(31, parseInt(document.getElementById("memDay").value, 10)));
+    const category = document.getElementById("memCat").value;
+    const yearMode = document.getElementById("memYearMode").value;
+    const year = yearMode === "specific" ? parseInt(state.settings.year || 2027, 10) : null;
+    const icon_id = state.selectedMemIcon || "auto";
+    const photo_id = state.selectedMemPhotoId || "";
+    const photo_ver = photo_id ? state.memPhotoVer : 0;
+
+    if (state.editingMemoryId) {
+      const idx = state.memories.findIndex((m) => m.id === state.editingMemoryId);
+      if (idx >= 0) {
+        state.memories[idx] = {
+          ...state.memories[idx],
+          title, month, day, category, year, icon_id, photo_id, photo_ver,
+        };
+      }
+      resetMemoryForm();
+    } else {
+      state.memories.push({
+        id: "mem_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        month, day, year, title, category, icon_id, photo_id, photo_ver,
+      });
+      document.getElementById("memTitle").value = "";
+    }
+    state.activeMonth = month;
+    document.querySelectorAll(".m-pill").forEach((btn) => {
+      const bv = btn.dataset.month === "all" ? "all" : parseInt(btn.dataset.month, 10);
+      btn.classList.toggle("active", bv === month);
+    });
+    renderBannerGallery();
+    syncBannerPosSliders();
+    await persistMemories();
+  };
+
+  document.getElementById("memCancelBtn").onclick = resetMemoryForm;
+  document.getElementById("printBtn").onclick = () => window.print();
+
+  document.getElementById("exportPdfBtn").onclick = async () => {
+    const btn = document.getElementById("exportPdfBtn");
+    btn.disabled = true;
+    btn.textContent = "Generating PDF...";
+    setStatus("Building 12-Page PDF...", true);
+    try {
+      const resp = await fetch("/api/export-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: state.settings, memories: state.memories }),
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error || "PDF export failed");
+      }
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const calName = (state.settings.calendar_name || "AKVP").replace(/\s+/g, "_");
+      a.href = url;
+      a.download = `${calName}_Tamil_Calendar_${state.settings.year || 2027}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setStatus("PDF Downloaded", false);
+    } catch (err) {
+      console.error(err);
+      alert(err.message || "PDF export failed. Use Print Preview -> Save as PDF.");
+      setStatus("PDF Error", false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Download 12-Page PDF";
+    }
+  };
+
+  bindCropInteractions();
+}
+
+async function init() {
+  setStatus("Loading Studio...", true);
+  const resp = await fetch("/api/state");
+  const data = await resp.json();
+  state.settings = data.settings;
+  state.memories = data.memories || [];
+  state.banners = data.banners || [];
+  state.logos = data.logos || [];
+  state.memory_pics = data.memory_pics || [];
+  state.themes = data.themes || [];
+  state.fonts = data.fonts || [];
+  state.paper_sizes = data.paper_sizes || [];
+
+  renderFontsAndLogos();
+  syncControlsFromSettings();
+  renderMemIconPicker();
+  renderMemPicSelector();
+  renderMemoriesList();
+  bindEvents();
+  await renderPreview();
+}
+
+init();

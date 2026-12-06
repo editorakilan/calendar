@@ -1,0 +1,18 @@
+[
+  {
+    "category": "birthday",
+    "day": 15,
+    "id": "sample_1",
+    "month": 1,
+    "title": "Happy Birthday Priya",
+    "year": null
+  },
+  {
+    "category": "anniversary",
+    "day": 12,
+    "id": "sample_2",
+    "month": 5,
+    "title": "Happy Anniversary Appa",
+    "year": null
+  }
+]

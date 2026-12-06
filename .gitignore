@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+cache/
+exports/
+uploads/
+studio_settings.json
+Tamil_Monthly_Calendar_2027*.pdf
+cal_2027_*.html
+*.log
+.DS_Store
