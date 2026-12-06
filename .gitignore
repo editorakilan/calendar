@@ -3,6 +3,7 @@ __pycache__/
 cache/
 exports/
 uploads/
+assets/_tmp*/
 studio_settings.json
 Tamil_Monthly_Calendar_2027*.pdf
 cal_2027_*.html

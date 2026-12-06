@@ -2,21 +2,27 @@
 
 Interactive web application to design, customize, and export printable 12-page Tamil monthly wall calendars for any year from **1900 to 2100**.
 
-## Features
-- **Any Year (1900–2100):** Dynamically calculates Tamil Samvatsara year, Thiruvalluvar year, Sankranti solar transitions, Tithi spans, Nakshatra, Yogam, Chandrashtamam, Sunrise/Sunset, Virathams, Muhurthams, Kari Naal, Vaastu Naal, and eclipses.
-- **Banner Portraits & Crop/Position Controls:** Upload photos or use built-in portraits, crop interactively (`540×460`), adjust X/Y focus and zoom, and switch between Color Pencil Sketch, Graphite Pencil Sketch, and Soft Vignette effects.
-- **Layout & Typography Controls:** Adjust calendar name, subtitle, display font, theme palette, paper size (`21.0 × 30.5 cm`, `A4 Portrait`, `A4 Landscape`), banner size, date grid height, date font size, icon/family pic size, and almanac font size.
-- **Family Memories & Loved One Photos:** Add birthdays, anniversaries, and memorial days with custom icons OR cropped photos of your Father, Mother, Wife, and family members right inside the calendar cells and Family Memories card.
-- **12-Page Print / PDF Export:** Watermark-free 12-page PDF export or browser Print Preview.
+Runs **100% offline** on your Windows/Mac/Linux PC (no internet connection needed) AND includes ready-to-deploy cloud config for hosting a permanent `https://` web link directly from GitHub.
 
-## Local Setup
-```bash
-pip install -r requirements.txt
-python app.py
-```
+## 1. Run Offline (Zero Internet Required)
+Everything—Tamil Panchangam calculation (`1900–2100`), banner photo sketch filters, image cropping, memories, icons, and 12-page Chrome PDF export—works completely offline.
 
-## Deploy from GitHub to a Permanent Web Link
-This repository includes a `Dockerfile`, `render.yaml`, and `Procfile` with headless Chromium + Tamil Noto fonts preconfigured:
-1. Push this folder to a GitHub repository.
-2. Connect the repository to **Render**, **Railway**, or **Google Cloud Run** (Docker runtime).
-3. Access your permanent `https://...` web link from anywhere.
+- **Easy Windows Launch:** Double-click `start_offline.bat` in the project folder. It starts the local server and opens the calendar studio in your browser automatically.
+- **Or via Terminal (any OS):**
+  ```bash
+  git clone https://github.com/editorakilan/calendar.git
+  cd calendar
+  pip install -r requirements.txt
+  python app.py
+  ```
+  Then open `http://127.0.0.1:5050`.
+
+> **Note:** GitHub Pages alone only serves static HTML/JS and cannot execute Python (`Flask` + `astronomy-engine` + `OpenCV` + `Chromium PDF`), so use `start_offline.bat` for offline use, or Step 2 below for a live cloud link.
+
+## 2. Get a Permanent 24/7 Web Link from GitHub
+Because this repo includes `Dockerfile`, `render.yaml`, `Procfile`, and `requirements.txt`, you can get a permanent `https://...` web link in ~3 minutes:
+
+1. Sign in with GitHub on **https://render.com** (free tier).
+2. Click **New +** -> **Blueprint** (or **Web Service**) -> select **`editorakilan/calendar`**.
+3. Render reads `render.yaml` + `Dockerfile` automatically and gives you a permanent `https://<app-name>.onrender.com` URL.
+4. *(Or use **https://railway.app**: New Project -> Deploy from GitHub Repo -> `editorakilan/calendar`.)*
