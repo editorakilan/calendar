@@ -4,6 +4,7 @@ import pathlib
 from icons import (
     get_event_icon,
     get_cell_artwork,
+    get_cell_artworks,
     SVG_AMAVASAI, SVG_POURNAMI,
     SVG_VAASTU, SVG_GOPURAM, SVG_SUN, SVG_LAMP, SVG_ECLIPSE,
     SVG_KALASH, SVG_STAR, SVG_TRISHUL, SVG_NAMAM, SVG_GANESHA, SVG_VEL,
@@ -480,19 +481,32 @@ def render_cell(r, day_memories, inline_b64=False):
     tithi_lines = r.get("tithi_span", "").split("\n")
     tithi_span_html = "<br>".join(html.escape(x) for x in tithi_lines if x)
 
-    artwork_html = get_cell_artwork(r)
-    # Show uploaded family portrait (father/mother/wife/etc.) or chosen memory icon cleanly in cell
+    art_items = list(get_cell_artworks(r))
     if day_memories:
-        mem_pic = ""
+        mem_items = []
+        seen_mem_pic = set()
+        seen_mem_ico = set()
         for mem in day_memories:
-            src = _resolve_memory_pic_src(mem.get("photo_id"), inline_b64=inline_b64, ver=mem.get("photo_ver", 0))
-            if src:
-                mem_pic = f'<img class="cell-art-img cell-mem-portrait" src="{src}" alt="">'
-                break
-        if mem_pic:
-            artwork_html = f'{mem_pic}{artwork_html}' if artwork_html else mem_pic
-        elif not artwork_html:
-            artwork_html = _memory_icon(day_memories[0], 22, inline_b64=inline_b64)
+            pid = mem.get("photo_id") or ""
+            src = _resolve_memory_pic_src(pid, inline_b64=inline_b64, ver=mem.get("photo_ver", 0)) if pid else ""
+            if src and pid not in seen_mem_pic:
+                seen_mem_pic.add(pid)
+                mem_items.append(f'<img class="cell-art-img cell-mem-portrait" src="{src}" alt="">')
+            elif not src:
+                ik = mem.get("icon_id") or mem.get("category") or "auto"
+                if ik not in seen_mem_ico:
+                    seen_mem_ico.add(ik)
+                    mem_items.append(_memory_icon(mem, 20, inline_b64=inline_b64))
+        art_items = mem_items + art_items
+
+    if "அமாவாசை" in r["virathams"]:
+        art_items.append(f'<span class="moon-orb">{SVG_AMAVASAI(9)}</span>')
+    elif "பௌர்ணமி" in r["virathams"]:
+        art_items.append(f'<span class="moon-orb">{SVG_POURNAMI(9)}</span>')
+
+    art_count = len(art_items)
+    art_cls = "art-box" + (" art-multi-2" if art_count == 2 else (" art-multi-3" if art_count >= 3 else ""))
+    artwork_html = "".join(art_items)
 
     y_cls = "y-a" if r["yogam_code"] == "A" else ("y-m" if r["yogam_code"] == "M" else "y-s")
     y_lbl = "அமி" if r["yogam_code"] == "A" else ("மர" if r["yogam_code"] == "M" else "சித்")
@@ -503,12 +517,6 @@ def render_cell(r, day_memories, inline_b64=False):
         tdate_html = f'<span class="tdate tdate-first">{r["tamil_month"]} {r["tamil_day"]}</span>'
     else:
         tdate_html = f'<span class="tdate">{r["tamil_day"]}</span>'
-
-    moon_orb = ""
-    if "அமாவாசை" in r["virathams"]:
-        moon_orb = f'<span class="moon-orb">{SVG_AMAVASAI(8)}</span>'
-    elif "பௌர்ணமி" in r["virathams"]:
-        moon_orb = f'<span class="moon-orb">{SVG_POURNAMI(8)}</span>'
 
     vaastu_vert = '<div class="vaastu-vert">வாஸ்து நாள்</div>' if r["vaastu_time"] else ""
     date_cls = "big-date is-red" if (r["sun_wkday"] == 0 or (r["holiday"] and r["holiday"]["is_public"])) else "big-date"
@@ -529,7 +537,7 @@ def render_cell(r, day_memories, inline_b64=False):
               {mem_html}
             </div>
             <div class="center-stage">
-              <div class="art-box">{artwork_html}{moon_orb}</div>
+              <div class="{art_cls}">{artwork_html}</div>
               <div class="{date_cls}">{r['day']}</div>
             </div>
           </div>
@@ -565,36 +573,65 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
     for mem in month_memories:
         mem_by_day.setdefault(int(mem["day"]), []).append(mem)
 
-    grid_cls = "cal-table cols-6" if num_cols == 6 else "cal-table cols-5"
+    orientation = settings.get("grid_orientation", "vertical")
     use_empty_timings = settings.get("empty_cell_timings", True)
     rows_html = []
-    for row_i in range(7):
-        w_ta, w_en = WEEKDAYS[row_i]
-        w_cls = "wk-cell wk-sun" if row_i == 0 else ("wk-cell wk-sat" if row_i == 6 else "wk-cell")
-        tds = [f'<th class="{w_cls}"><div class="wk-en">{w_en}</div><div class="wk-ta">{w_ta}</div></th>']
-        row_timing_placed = False
+
+    def _empty_timing_td(wk_idx):
+        wta, nalla, rahu, yama, kuli, soolam = WEEKDAY_TIMINGS[wk_idx]
+        w_en = WEEKDAYS[wk_idx][1]
+        sun_cls = " empty-wk-sun" if wk_idx == 0 else (" empty-wk-sat" if wk_idx == 6 else "")
+        return f"""
+        <td class="day-cell empty-cell empty-wk-card{sun_cls}">
+          <div class="ewk-box">
+            <div class="ewk-hdr">{wta} <span class="ewk-sub">({w_en})</span></div>
+            <div class="ewk-line"><b>ந.நே:</b> {nalla}</div>
+            <div class="ewk-line"><b>ராகு:</b> {rahu}</div>
+            <div class="ewk-line"><b>எம:</b> {yama} | <b>குளி:</b> {kuli}</div>
+            <div class="ewk-line ewk-soo"><b>சூலம்:</b> {soolam}</div>
+          </div>
+        </td>"""
+
+    if orientation == "horizontal":
+        grid_cls = f"cal-table grid-horiz rows-{num_cols}"
+        hdr_cells = []
+        for row_i in range(7):
+            w_ta, w_en = WEEKDAYS[row_i]
+            h_cls = "wk-top-cell wk-top-sun" if row_i == 0 else ("wk-top-cell wk-top-sat" if row_i == 6 else "wk-top-cell")
+            hdr_cells.append(f'<th class="{h_cls}"><span class="wk-top-en">{w_en}</span> <span class="wk-top-ta">{w_ta}</span></th>')
+        rows_html.append(f'<tr class="wk-top-row">{"".join(hdr_cells)}</tr>')
+        col_timing_placed = [False] * 7
         for col_i in range(num_cols):
-            c = grid[row_i][col_i]
-            if c is None:
-                if use_empty_timings and not row_timing_placed:
-                    row_timing_placed = True
-                    wta, nalla, rahu, yama, kuli, soolam = WEEKDAY_TIMINGS[row_i]
-                    sun_cls = " empty-wk-sun" if row_i == 0 else (" empty-wk-sat" if row_i == 6 else "")
-                    tds.append(f"""
-                    <td class="day-cell empty-cell empty-wk-card{sun_cls}">
-                      <div class="ewk-box">
-                        <div class="ewk-hdr">{wta} <span class="ewk-sub">({w_en})</span></div>
-                        <div class="ewk-line"><b>ந.நே:</b> {nalla}</div>
-                        <div class="ewk-line"><b>ராகு:</b> {rahu}</div>
-                        <div class="ewk-line"><b>எம:</b> {yama} | <b>குளி:</b> {kuli}</div>
-                        <div class="ewk-line ewk-soo"><b>சூலம்:</b> {soolam}</div>
-                      </div>
-                    </td>""")
+            tds = []
+            for row_i in range(7):
+                c = grid[row_i][col_i]
+                if c is None:
+                    if use_empty_timings and not col_timing_placed[row_i]:
+                        col_timing_placed[row_i] = True
+                        tds.append(_empty_timing_td(row_i))
+                    else:
+                        tds.append('<td class="day-cell empty-cell"></td>')
                 else:
-                    tds.append('<td class="day-cell empty-cell"></td>')
-            else:
-                tds.append(render_cell(c, mem_by_day.get(c["day"], []), inline_b64=inline_b64))
-        rows_html.append("<tr>" + "".join(tds) + "</tr>")
+                    tds.append(render_cell(c, mem_by_day.get(c["day"], []), inline_b64=inline_b64))
+            rows_html.append(f'<tr class="week-row">{"".join(tds)}</tr>')
+    else:
+        grid_cls = "cal-table cols-6" if num_cols == 6 else "cal-table cols-5"
+        for row_i in range(7):
+            w_ta, w_en = WEEKDAYS[row_i]
+            w_cls = "wk-cell wk-sun" if row_i == 0 else ("wk-cell wk-sat" if row_i == 6 else "wk-cell")
+            tds = [f'<th class="{w_cls}"><div class="wk-en">{w_en}</div><div class="wk-ta">{w_ta}</div></th>']
+            row_timing_placed = False
+            for col_i in range(num_cols):
+                c = grid[row_i][col_i]
+                if c is None:
+                    if use_empty_timings and not row_timing_placed:
+                        row_timing_placed = True
+                        tds.append(_empty_timing_td(row_i))
+                    else:
+                        tds.append('<td class="day-cell empty-cell"></td>')
+                else:
+                    tds.append(render_cell(c, mem_by_day.get(c["day"], []), inline_b64=inline_b64))
+            rows_html.append("<tr>" + "".join(tds) + "</tr>")
 
     sun_str = " • ".join(m_data["sun_samples"])
     timing_cols = []
@@ -668,7 +705,7 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
                   <span class="{title_cls}" style="letter-spacing:{title_ls};{title_col_style}">{html.escape(cal_name)}</span>
                   <span class="orn-line"></span>
                 </div>
-                <div class="brand-year-badge">{year}</div>
+                {f'<div class="brand-year-badge">{year}</div>' if settings.get("show_year_badge", True) else ''}
               </div>
               {f'<div class="brand-en" style="{sub_col_style}">{html.escape(cal_sub)}</div>' if cal_sub else ''}
               <div class="hero-tamil-sub" style="{sub_col_style}">
@@ -711,10 +748,8 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
         </div>
 
         <footer class="bottom-strip">
-          <div class="timings-row">
-            {''.join(timing_cols)}
-          </div>
-          <div class="legend-bar">
+          {f'<div class="timings-row">{"".join(timing_cols)}</div>' if not use_empty_timings else ''}
+          <div class="legend-bar{' no-top-timings' if use_empty_timings else ''}">
             <span><b>குறியீடுகள்:</b></span>
             <span class="lg-item">{SVG_AMAVASAI(8)} அமாவாசை</span>
             <span class="lg-item">{SVG_POURNAMI(8)} பௌர்ணமி</span>
@@ -1203,6 +1238,24 @@ def build_calendar_css(settings, for_print=False):
 }}
 .cal-table {{ width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }}
 .cal-table tbody tr {{ height: 14.28%; }}
+.cal-table.grid-horiz tr.wk-top-row {{ height: 0.56cm; }}
+.cal-table.grid-horiz.rows-5 tr.week-row {{ height: calc((100% - 0.56cm) / 5); }}
+.cal-table.grid-horiz.rows-6 tr.week-row {{ height: calc((100% - 0.56cm) / 6); }}
+.wk-top-cell {{
+  background: #FFF1F2; border: 0.8pt solid {th['border']}; text-align: center; vertical-align: middle; padding: 0.03cm;
+  font-size: 8.2pt; font-weight: 900; color: {th['primary']}; line-height: 1;
+}}
+.wk-top-sun {{ background: {th['primary']}; color: #FFFFFF; }}
+.wk-top-sat {{ background: #EFF6FF; color: #1E3A8A; }}
+.wk-top-ta {{ font-size: 6.4pt; font-weight: 800; opacity: 0.92; }}
+.grid-horiz .big-date {{ font-size: calc(var(--cal-date-pt, {date_pt}pt) * 0.84); }}
+.grid-horiz.rows-6 .big-date {{ font-size: calc(var(--cal-date6-pt, {date6_pt}pt) * 0.82); }}
+.grid-horiz .vert-tithi {{ font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.96); }}
+.grid-horiz .vaastu-vert {{ font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.88); }}
+.grid-horiz .ev-head {{ font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 1.04); }}
+.grid-horiz .tithi-time {{ font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.85); }}
+.grid-horiz .ewk-box {{ font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.86); line-height: 1.1; }}
+.grid-horiz .ewk-hdr {{ font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 1.04); }}
 .wk-cell {{
   width: 1.42cm;
   background: #FFF1F2;
@@ -1327,14 +1380,22 @@ def build_calendar_css(settings, for_print=False):
 .center-stage {{ flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }}
 .art-box {{
   position: absolute; left: 0.01cm; bottom: 0.02cm;
-  display: flex; align-items: flex-end; gap: 0.02cm;
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.88);
-  max-height: var(--cal-icon-cm, {icon_cm}cm);
-  z-index: 1;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.03cm;
+  max-width: 68%;
+  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 1.08);
+  z-index: 1; pointer-events: none;
 }}
-.cols-6 .art-box {{
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.7);
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.84);
+.art-box.art-multi-2 .cell-art-img, .art-box.art-multi-2 .cell-art-svg {{
+  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.72);
+  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.72);
+}}
+.art-box.art-multi-3 .cell-art-img, .art-box.art-multi-3 .cell-art-svg {{
+  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.56);
+  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.56);
+}}
+.grid-horiz .cell-art-img, .grid-horiz .cell-art-svg {{
+  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.78);
+  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.72);
 }}
 .cell-art-img {{
   max-height: var(--cal-icon-cm, {icon_cm}cm);
@@ -1441,6 +1502,7 @@ def build_calendar_css(settings, for_print=False):
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
   font-size: 5pt; color: #334155; margin-top: 0.055cm; padding-top: 0.04cm; border-top: 0.45pt dashed #CBD5E1;
 }}
+.legend-bar.no-top-timings {{ margin-top: 0; padding-top: 0; border-top: none; }}
 .lg-item {{ display: inline-flex; align-items: center; gap: 0.05cm; }}
 """
 

@@ -21,22 +21,31 @@ def _svg(body, size=12, vb="0 0 24 24", cls="ev-svg"):
         f'xmlns="http://www.w3.org/2000/svg" aria-hidden="true">{body}</svg>'
     )
 
-# Classic Wedding Mandapam / Pandal corner icon (Valarpirai & Theipirai)
-SVG_PANDAL_VALAR = lambda s=13: _svg(
-    '<path d="M3 8l9-5 9 5" fill="#FEF3C7" stroke="#0F766E" stroke-width="1.5" stroke-linejoin="round"/>'
-    '<path d="M5 8v11M19 8v11M2 19h20" stroke="#0F766E" stroke-width="1.6" stroke-linecap="round"/>'
-    '<path d="M7 8c1.5 2.5 3.5 2.5 5 0 1.5 2.5 3.5 2.5 5 0" fill="none" stroke="#EA580C" stroke-width="1.3"/>'
-    '<circle cx="12" cy="14" r="2.2" fill="#D97706"/>',
-    s
+# Classic Wedding Mangalsutra / Thirumangalyam icon (Valarpirai & Theipirai) + Pandal alias
+SVG_MANGALSUTRA_VALAR = lambda s=13: _svg(
+    '<path d="M3 5 Q12 16 21 5" fill="none" stroke="#D97706" stroke-width="1.9" stroke-linecap="round"/>'
+    '<circle cx="6.2" cy="8.6" r="1.1" fill="#F59E0B"/><circle cx="17.8" cy="8.6" r="1.1" fill="#F59E0B"/>'
+    '<circle cx="9.2" cy="13.5" r="1.5" fill="#FBBF24" stroke="#15803D" stroke-width="0.9"/>'
+    '<circle cx="14.8" cy="13.5" r="1.5" fill="#FBBF24" stroke="#15803D" stroke-width="0.9"/>'
+    '<path d="M10.1 13.0 h3.8 l0.9 6.2 Q12 21.6 9.2 19.2 Z" fill="#FBBF24" stroke="#15803D" stroke-width="1.15" stroke-linejoin="round"/>'
+    '<circle cx="12" cy="16.7" r="1.15" fill="#DC2626"/>',
+    s,
+    cls="ev-svg"
 )
 
-SVG_PANDAL_THEI = lambda s=13: _svg(
-    '<path d="M3 8l9-5 9 5" fill="#FFEDD5" stroke="#9A3412" stroke-width="1.5" stroke-linejoin="round"/>'
-    '<path d="M5 8v11M19 8v11M2 19h20" stroke="#9A3412" stroke-width="1.6" stroke-linecap="round"/>'
-    '<path d="M7 8c1.5 2.5 3.5 2.5 5 0 1.5 2.5 3.5 2.5 5 0" fill="none" stroke="#7C3AED" stroke-width="1.3"/>'
-    '<circle cx="12" cy="14" r="2" fill="#EA580C"/>',
-    s
+SVG_MANGALSUTRA_THEI = lambda s=13: _svg(
+    '<path d="M3 5 Q12 16 21 5" fill="none" stroke="#B45309" stroke-width="1.9" stroke-linecap="round"/>'
+    '<circle cx="6.2" cy="8.6" r="1.1" fill="#EA580C"/><circle cx="17.8" cy="8.6" r="1.1" fill="#EA580C"/>'
+    '<circle cx="9.2" cy="13.5" r="1.5" fill="#FDE047" stroke="#9A3412" stroke-width="0.9"/>'
+    '<circle cx="14.8" cy="13.5" r="1.5" fill="#FDE047" stroke="#9A3412" stroke-width="0.9"/>'
+    '<path d="M10.1 13.0 h3.8 l0.9 6.2 Q12 21.6 9.2 19.2 Z" fill="#F59E0B" stroke="#9A3412" stroke-width="1.15" stroke-linejoin="round"/>'
+    '<circle cx="12" cy="16.7" r="1.15" fill="#BE185D"/>',
+    s,
+    cls="ev-svg"
 )
+
+SVG_PANDAL_VALAR = SVG_MANGALSUTRA_VALAR
+SVG_PANDAL_THEI = SVG_MANGALSUTRA_THEI
 
 SVG_HNY_2027 = lambda: (
     '<svg class="cell-art-svg" viewBox="0 0 76 48" width="42" height="27" xmlns="http://www.w3.org/2000/svg">'
@@ -385,12 +394,21 @@ def get_event_icon(text, size=12):
     return SVG_STAR(size)
 
 
-def get_cell_artwork(rec):
-    """Return a rich miniature deity/festival HTML element (PNG artwork or large crisp SVG) for a day cell."""
+def get_cell_artworks(rec):
+    """Return a list of matching deity/festival/muhurtham HTML icons (supports multiple icons per day cell)."""
     fest = (rec.get("festival") or {}).get("ta", "")
     hol = (rec.get("holiday") or {}).get("ta", "")
     virs = " ".join(rec.get("virathams", []))
     combined = f"{fest} {hol} {virs}".strip()
+    muh = rec.get("muhurtham") or ""
+
+    seen = set()
+    icons = []
+
+    def add_icon(key, markup):
+        if markup and key not in seen:
+            seen.add(key)
+            icons.append(markup)
 
     def img_tag(key, alt=""):
         src = ART_DATA.get(key, "")
@@ -398,55 +416,62 @@ def get_cell_artwork(rec):
             return ""
         return f'<img class="cell-art-img" src="{src}" alt="{alt}">'
 
-    # 1. Major specific festivals first
     if "ஆங்கிலப் புத்தாண்டு" in combined:
-        return SVG_HNY_2027()
+        add_icon("hny", SVG_HNY_2027())
     if "குடியரசு" in combined or "சுதந்திர" in combined or "காந்தி" in combined:
-        return SVG_FLAG(24)
+        add_icon("flag", SVG_FLAG(24))
     if "ரம்ஜான்" in combined or "பக்ரீத்" in combined or "மொஹரம்" in combined or "மிலாது" in combined:
-        return SVG_ISLAM(22)
+        add_icon("islam", SVG_ISLAM(22))
     if "கிறிஸ்துமஸ்" in combined:
-        return SVG_XMAS(24)
+        add_icon("xmas", SVG_XMAS(24))
     if "புனித வெள்ளி" in combined or "ஈஸ்டர்" in combined:
-        return SVG_CROSS(22)
+        add_icon("cross", SVG_CROSS(22))
     if "மாட்டுப் பொங்கல்" in combined:
-        return SVG_COW(24)
+        add_icon("cow", SVG_COW(24))
     if "பொங்கல்" in combined or "உழவர்" in combined:
-        return img_tag("pongal", "Pongal")
+        add_icon("pongal", img_tag("pongal", "Pongal"))
     if "போகி" in combined:
-        return SVG_BONFIRE(22)
+        add_icon("bonfire", SVG_BONFIRE(22))
     if "கிருஷ்ண" in combined or "கோகுலாஷ்டமி" in combined:
-        return img_tag("krishna", "Krishna")
-    if "தீபாவளி" in combined or "கார்த்திகை தீபம்" in combined:
-        return img_tag("lamp", "Deepam")
+        add_icon("krishna", img_tag("krishna", "Krishna"))
+    if "தீபாவளி" in combined or "கார்த்திகை" in combined:
+        add_icon("lamp", img_tag("lamp", "Deepam"))
     if "தமிழ்ப் புத்தாண்டு" in combined or "யுகாதி" in combined:
-        return SVG_KALASH(24)
-    if "விநாயகர்" in combined or "ச.சதுர்த்தி" in combined:
-        return img_tag("ganesha", "Ganesha")
-    if "தைப்பூசம்" in combined or "பங்குனி உத்திரம்" in combined or "வைகாசி விசாகம்" in combined or "சூரசம்ஹாரம்" in combined or "கந்த சஷ்டி" in combined or "ஆடி கிருத்திகை" in combined:
-        return img_tag("murugan", "Murugan")
-    if "வரலட்சுமி" in combined or "ஆயுத பூஜை" in combined or "நவராத்திரி" in combined or "ஆடிப் பூரம்" in combined or "விஜயதசமி" in combined or "அட்சய" in combined:
-        return img_tag("lakshmi", "Lakshmi")
-    if "மகா சிவராத்திரி" in combined or "ஆனி திருமஞ்சனம்" in combined:
-        return img_tag("shiva", "Shiva")
+        add_icon("kalash", SVG_KALASH(24))
+    if "விநாயகர்" in combined or "சதுர்த்தி" in combined:
+        add_icon("ganesha", img_tag("ganesha", "Ganesha"))
+    if ("தைப்பூசம்" in combined or "பங்குனி உத்திரம்" in combined or "வைகாசி விசாகம்" in combined
+            or "சூரசம்ஹாரம்" in combined or "சஷ்டி" in combined or "ஆடி கிருத்திகை" in combined
+            or "திருக்கல்யாணம்" in combined):
+        add_icon("murugan", img_tag("murugan", "Murugan"))
+    if ("வரலட்சுமி" in combined or "ஆயுத பூஜை" in combined or "நவராத்திரி" in combined
+            or "ஆடிப் பூரம்" in combined or "விஜயதசமி" in combined or "அட்சய" in combined or "காரடையான்" in combined):
+        add_icon("lakshmi", img_tag("lakshmi", "Lakshmi"))
+    if "சிவராத்திரி" in combined or "ஆனி திருமஞ்சனம்" in combined:
+        add_icon("shiva", img_tag("shiva", "Shiva"))
     if "பிரதோஷம்" in combined:
-        return img_tag("nandi", "Nandi")
-    if "ஏகாதசி" in combined or "புரட்டாசி" in combined or "அனுமத்" in combined or "ராம நவமி" in combined or "ஆவணி அவிட்டம்" in combined:
-        return img_tag("perumal", "Perumal")
+        add_icon("nandi", img_tag("nandi", "Nandi"))
+    if ("ஏகாதசி" in combined or "புரட்டாசி" in combined or "அனுமத்" in combined
+            or "ராம நவமி" in combined or "ஆவணி அவிட்டம்" in combined or "திருவோணம்" in rec.get("nak_ta", "")):
+        add_icon("perumal", img_tag("perumal", "Perumal"))
     if "ஆடிப் பெருக்கு" in combined:
-        return SVG_RIVER(22)
-    if "சிவராத்திரி" in combined:
-        return img_tag("shiva", "Shivaratri")
-    if "சஷ்டி" in combined or "கார்த்திகை" in combined:
-        return img_tag("murugan", "Murugan")
-    if "சதுர்த்தி" in combined:
-        return img_tag("ganesha", "Chaturthi")
-    if "திருவோணம்" in rec.get("nak_ta", ""):
-        return img_tag("perumal", "Thiruvonam")
+        add_icon("river", SVG_RIVER(22))
     if "அக்னி" in combined or "ரத சப்தமி" in combined or "ஆடிப் பிறப்பு" in combined:
-        return SVG_SUN(22)
+        add_icon("sun", SVG_SUN(22))
     if "மே தினம்" in combined:
-        return SVG_GEAR(20)
-    if "வங்கி" in combined:
-        return SVG_BANK(20)
-    return ""
+        add_icon("gear", SVG_GEAR(20))
+    if not icons and "வங்கி" in combined:
+        add_icon("bank", SVG_BANK(20))
+
+    # Actual Subha Muhurtham day: include Mangalsutra / Thirumangalyam icon
+    if muh == "V":
+        add_icon("mangalsutra", SVG_MANGALSUTRA_VALAR(21).replace('class="ev-svg"', 'class="cell-art-svg"'))
+    elif muh == "T":
+        add_icon("mangalsutra", SVG_MANGALSUTRA_THEI(21).replace('class="ev-svg"', 'class="cell-art-svg"'))
+
+    return icons
+
+
+def get_cell_artwork(rec):
+    """Return combined cell artwork HTML string (multiple icons supported)."""
+    return "".join(get_cell_artworks(rec))

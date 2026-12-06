@@ -7,18 +7,24 @@
 
   const SVG_AMAVASAI = (s = 12) => _svg('<circle cx="12" cy="12" r="9.5" fill="#0F172A" stroke="#334155" stroke-width="1.5"/>', s);
   const SVG_POURNAMI = (s = 12) => _svg('<circle cx="12" cy="12" r="9.5" fill="#FEF08A" stroke="#CA8A04" stroke-width="1.8"/>', s);
-  const SVG_PANDAL_VALAR = (s = 14) =>
-    `<svg class="ev-svg" viewBox="0 0 76 48" width="${Math.round(s * 1.45)}" height="${s}" xmlns="http://www.w3.org/2000/svg">` +
-    `<g fill="none" stroke="#15803D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">` +
-    `<line x1="22" y1="6" x2="22" y2="42"/><line x1="54" y1="6" x2="54" y2="42"/>` +
-    `<path d="M10 15 Q38 4 66 15"/><path d="M22 13 L22 24 M30 10 L30 22 M38 9 L38 22 M46 10 L46 22 M54 13 L54 24"/>` +
-    `<circle cx="22" cy="4" r="2.2" fill="#15803D"/><circle cx="54" cy="4" r="2.2" fill="#15803D"/></g></svg>`;
-  const SVG_PANDAL_THEI = (s = 14) =>
-    `<svg class="ev-svg" viewBox="0 0 76 48" width="${Math.round(s * 1.45)}" height="${s}" xmlns="http://www.w3.org/2000/svg">` +
-    `<g fill="none" stroke="#B45309" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">` +
-    `<line x1="22" y1="6" x2="22" y2="42"/><line x1="54" y1="6" x2="54" y2="42"/>` +
-    `<path d="M10 15 Q38 4 66 15"/><path d="M22 13 L22 24 M30 10 L30 22 M38 9 L38 22 M46 10 L46 22 M54 13 L54 24"/>` +
-    `<circle cx="22" cy="4" r="2.2" fill="#B45309"/><circle cx="54" cy="4" r="2.2" fill="#B45309"/></g></svg>`;
+  const SVG_MANGALSUTRA_VALAR = (s = 14) =>
+    `<svg class="ev-svg" width="${s}" height="${s}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` +
+    `<path d="M3 5 Q12 16 21 5" fill="none" stroke="#D97706" stroke-width="1.9" stroke-linecap="round"/>` +
+    `<circle cx="6.2" cy="8.6" r="1.1" fill="#F59E0B"/><circle cx="17.8" cy="8.6" r="1.1" fill="#F59E0B"/>` +
+    `<circle cx="9.2" cy="13.5" r="1.5" fill="#FBBF24" stroke="#15803D" stroke-width="0.9"/>` +
+    `<circle cx="14.8" cy="13.5" r="1.5" fill="#FBBF24" stroke="#15803D" stroke-width="0.9"/>` +
+    `<path d="M10.1 13.0 h3.8 l0.9 6.2 Q12 21.6 9.2 19.2 Z" fill="#FBBF24" stroke="#15803D" stroke-width="1.15" stroke-linejoin="round"/>` +
+    `<circle cx="12" cy="16.7" r="1.15" fill="#DC2626"/></svg>`;
+  const SVG_MANGALSUTRA_THEI = (s = 14) =>
+    `<svg class="ev-svg" width="${s}" height="${s}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` +
+    `<path d="M3 5 Q12 16 21 5" fill="none" stroke="#B45309" stroke-width="1.9" stroke-linecap="round"/>` +
+    `<circle cx="6.2" cy="8.6" r="1.1" fill="#EA580C"/><circle cx="17.8" cy="8.6" r="1.1" fill="#EA580C"/>` +
+    `<circle cx="9.2" cy="13.5" r="1.5" fill="#FDE047" stroke="#9A3412" stroke-width="0.9"/>` +
+    `<circle cx="14.8" cy="13.5" r="1.5" fill="#FDE047" stroke="#9A3412" stroke-width="0.9"/>` +
+    `<path d="M10.1 13.0 h3.8 l0.9 6.2 Q12 21.6 9.2 19.2 Z" fill="#F59E0B" stroke="#9A3412" stroke-width="1.15" stroke-linejoin="round"/>` +
+    `<circle cx="12" cy="16.7" r="1.15" fill="#BE185D"/></svg>`;
+  const SVG_PANDAL_VALAR = SVG_MANGALSUTRA_VALAR;
+  const SVG_PANDAL_THEI = SVG_MANGALSUTRA_THEI;
 
   const SVG_VAASTU = (s = 13) => _svg('<path d="M3 11L12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9z" fill="#EDE9FE" stroke="#6D28D9" stroke-width="1.8"/><rect x="10" y="13" width="4" height="8" fill="#6D28D9"/>', s);
   const SVG_KARI = (s = 12) => _svg('<circle cx="12" cy="12" r="9.5" fill="#1E293B"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#FFF" font-family="Nirmala UI, sans-serif">க</text>', s);
@@ -103,38 +109,63 @@
     return `<img class="cell-art-img" src="./assets/${fname}" alt="${alt}">`;
   }
 
-  function getCellArtwork(rec) {
+  function getCellArtworks(rec) {
     const fest = rec.festival ? rec.festival.ta : "";
     const hol = rec.holiday ? rec.holiday.ta : "";
     const vlist = rec.virathams || [];
-    const txt = `${fest} ${hol}`;
+    const txt = `${fest} ${hol} ${vlist.join(" ")}`.trim();
+    const muh = rec.muhurtham || "";
+    const seen = new Set();
+    const icons = [];
 
-    if (rec.month === 1 && rec.day === 1) return _svg('<rect x="2" y="4" width="20" height="16" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/><text x="12" y="13" text-anchor="middle" font-size="6.5" font-weight="900" fill="#B45309">HAPPY</text><text x="12" y="19" text-anchor="middle" font-size="5" font-weight="800" fill="#DC2626">NEW YR</text>', 26, "cell-art-svg");
-    if (txt.includes("குடியரசு") || txt.includes("சுதந்திர") || txt.includes("காந்தி")) return SVG_FLAG(24).replace('class="ev-svg"', 'class="cell-art-svg"');
-    if (txt.includes("ஆயுத பூஜை") || txt.includes("சரஸ்வதி") || txt.includes("விஜயதசமி")) return _imgTag("lakshmi.png", "Goddess");
-    if (txt.includes("பொங்கல்") || txt.includes("போகி") || txt.includes("உழவர்") || txt.includes("திருவள்ளுவர்")) return _imgTag("pongal.png", "Pongal");
-    if (txt.includes("விநாயகர்") || txt.includes("ச.சதுர்த்தி") || vlist.includes("ச.சதுர்த்தி")) return _imgTag("ganesha.png", "Ganesha");
-    if (txt.includes("கிருஷ்ண") || txt.includes("கோகுலாஷ்டமி")) return _imgTag("krishna.png", "Krishna");
-    if (txt.includes("தைப்பூசம்") || txt.includes("பங்குனி உத்திரம்") || txt.includes("வைகாசி விசாகம்") || txt.includes("ஆடி கிருத்திகை") || txt.includes("சூரசம்ஹாரம்") || txt.includes("திருக்கல்யாணம்") || vlist.includes("சஷ்டி")) return _imgTag("murugan.png", "Murugan");
-    if (txt.includes("வரலட்சுமி") || txt.includes("ஆடிப் பூரம்") || txt.includes("நவராத்திரி") || txt.includes("காரடையான்")) return _imgTag("lakshmi.png", "Lakshmi");
-    if (txt.includes("தீபாவளி") || txt.includes("கார்த்திகை") || vlist.includes("கார்த்திகை")) return _imgTag("lamp.png", "Deepam");
-    if (txt.includes("சிவராத்திரி") || vlist.includes("மகா சிவராத்திரி") || vlist.includes("சிவராத்திரி")) return _imgTag("shiva.png", "Shiva");
-    if (vlist.some((v) => v.includes("பிரதோஷம்"))) return _imgTag("nandi.png", "Nandi");
-    if (vlist.includes("ஏகாதசி") || txt.includes("புரட்டாசி") || txt.includes("அனுமத்") || txt.includes("ராம நவமி")) return _imgTag("perumal.png", "Perumal");
-    if (txt.includes("கிறிஸ்துமஸ்")) return SVG_XMAS(24).replace('class="ev-svg"', 'class="cell-art-svg"');
-    if (txt.includes("புனித வெள்ளி") || txt.includes("ஈஸ்டர்")) return SVG_CROSS(24).replace('class="ev-svg"', 'class="cell-art-svg"');
-    if (txt.includes("ரம்ஜான்") || txt.includes("பக்ரீத்") || txt.includes("மொஹரம்") || txt.includes("மிலாது")) return SVG_ISLAM(24).replace('class="ev-svg"', 'class="cell-art-svg"');
-    if (txt.includes("தமிழ்ப் புத்தாண்டு")) return SVG_KALASH(24).replace('class="ev-svg"', 'class="cell-art-svg"');
-    if (txt.includes("மே தினம்")) return SVG_GEAR(24).replace('class="ev-svg"', 'class="cell-art-svg"');
-    if (vlist.includes("சதுர்த்தி")) return _imgTag("ganesha.png", "Chaturthi");
-    return "";
+    const addIcon = (key, markup) => {
+      if (markup && !seen.has(key)) {
+        seen.add(key);
+        icons.push(markup);
+      }
+    };
+
+    if (rec.month === 1 && rec.day === 1) {
+      addIcon("hny", _svg('<rect x="2" y="4" width="20" height="16" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/><text x="12" y="13" text-anchor="middle" font-size="6.5" font-weight="900" fill="#B45309">HAPPY</text><text x="12" y="19" text-anchor="middle" font-size="5" font-weight="800" fill="#DC2626">NEW YR</text>', 26, "cell-art-svg"));
+    }
+    if (txt.includes("குடியரசு") || txt.includes("சுதந்திர") || txt.includes("காந்தி")) addIcon("flag", SVG_FLAG(24).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    if (txt.includes("ரம்ஜான்") || txt.includes("பக்ரீத்") || txt.includes("மொஹரம்") || txt.includes("மிலாது")) addIcon("islam", SVG_ISLAM(22).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    if (txt.includes("கிறிஸ்துமஸ்")) addIcon("xmas", SVG_XMAS(24).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    if (txt.includes("புனித வெள்ளி") || txt.includes("ஈஸ்டர்")) addIcon("cross", SVG_CROSS(22).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    if (txt.includes("மாட்டுப் பொங்கல்")) addIcon("cow", SVG_COW(24).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    if (txt.includes("பொங்கல்") || txt.includes("உழவர்")) addIcon("pongal", _imgTag("pongal.png", "Pongal"));
+    if (txt.includes("போகி")) addIcon("bonfire", SVG_BONFIRE(22).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    if (txt.includes("கிருஷ்ண") || txt.includes("கோகுலாஷ்டமி")) addIcon("krishna", _imgTag("krishna.png", "Krishna"));
+    if (txt.includes("தீபாவளி") || txt.includes("கார்த்திகை")) addIcon("lamp", _imgTag("lamp.png", "Deepam"));
+    if (txt.includes("தமிழ்ப் புத்தாண்டு") || txt.includes("யுகாதி")) addIcon("kalash", SVG_KALASH(24).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    if (txt.includes("விநாயகர்") || txt.includes("சதுர்த்தி")) addIcon("ganesha", _imgTag("ganesha.png", "Ganesha"));
+    if (txt.includes("தைப்பூசம்") || txt.includes("பங்குனி உத்திரம்") || txt.includes("வைகாசி விசாகம்") || txt.includes("ஆடி கிருத்திகை") || txt.includes("சூரசம்ஹாரம்") || txt.includes("திருக்கல்யாணம்") || txt.includes("சஷ்டி")) addIcon("murugan", _imgTag("murugan.png", "Murugan"));
+    if (txt.includes("வரலட்சுமி") || txt.includes("ஆயுத பூஜை") || txt.includes("விஜயதசமி") || txt.includes("ஆடிப் பூரம்") || txt.includes("நவராத்திரி") || txt.includes("காரடையான்") || txt.includes("அட்சய")) addIcon("lakshmi", _imgTag("lakshmi.png", "Lakshmi"));
+    if (txt.includes("சிவராத்திரி") || txt.includes("ஆனி திருமஞ்சனம்")) addIcon("shiva", _imgTag("shiva.png", "Shiva"));
+    if (txt.includes("பிரதோஷம்")) addIcon("nandi", _imgTag("nandi.png", "Nandi"));
+    if (txt.includes("ஏகாதசி") || txt.includes("புரட்டாசி") || txt.includes("அனுமத்") || txt.includes("ராம நவமி") || txt.includes("ஆவணி அவிட்டம்") || (rec.nak_ta || "").includes("திருவோணம்")) addIcon("perumal", _imgTag("perumal.png", "Perumal"));
+    if (txt.includes("ஆடிப் பெருக்கு")) addIcon("river", SVG_RIVER(22).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    if (txt.includes("அக்னி") || txt.includes("ரத சப்தமி") || txt.includes("ஆடிப் பிறப்பு")) addIcon("sun", SVG_SUN(22).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    if (txt.includes("மே தினம்")) addIcon("gear", SVG_GEAR(20).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    if (!icons.length && txt.includes("வங்கி")) addIcon("bank", SVG_BANK(20).replace('class="ev-svg"', 'class="cell-art-svg"'));
+
+    // Actual Subha Muhurtham day -> Mangalsutra / Thirumangalyam cell icon
+    if (muh === "V") addIcon("mangalsutra", SVG_MANGALSUTRA_VALAR(21).replace('class="ev-svg"', 'class="cell-art-svg"'));
+    else if (muh === "T") addIcon("mangalsutra", SVG_MANGALSUTRA_THEI(21).replace('class="ev-svg"', 'class="cell-art-svg"'));
+
+    return icons;
+  }
+
+  function getCellArtwork(rec) {
+    return getCellArtworks(rec).join("");
   }
 
   global.AKVP_Icons = {
-    SVG_AMAVASAI, SVG_POURNAMI, SVG_PANDAL_VALAR, SVG_PANDAL_THEI,
+    SVG_AMAVASAI, SVG_POURNAMI, SVG_MANGALSUTRA_VALAR, SVG_MANGALSUTRA_THEI,
+    SVG_PANDAL_VALAR, SVG_PANDAL_THEI,
     SVG_VAASTU, SVG_GOPURAM, SVG_SUN, SVG_LAMP, SVG_ECLIPSE,
     SVG_KALASH, SVG_STAR, SVG_TRISHUL, SVG_NAMAM, SVG_GANESHA, SVG_VEL,
     SVG_CAKE, SVG_RINGS, SVG_CONFETTI,
-    getEventIcon, getCellArtwork, getMemorySvg
+    getEventIcon, getCellArtworks, getCellArtwork, getMemorySvg
   };
 })(typeof window !== "undefined" ? window : globalThis);

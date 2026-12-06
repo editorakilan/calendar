@@ -62,6 +62,8 @@ DEFAULT_SETTINGS = {
     "pic_frame_px": 3,
     "pic_radius_px": 8,
     "empty_cell_timings": True,
+    "show_year_badge": True,
+    "grid_orientation": "vertical",
     "banner_assignments": {},
     "banner_adjustments": {},
     "crop_version": 0,

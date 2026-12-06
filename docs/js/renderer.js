@@ -377,22 +377,33 @@
     const tithiLines = (r.tithi_span || "").split("\n").filter(Boolean);
     const tithiSpanHtml = tithiLines.map(esc).join("<br>");
 
-    let artworkHtml = I.getCellArtwork(r);
+    let artItems = I.getCellArtworks(r).slice();
     if (dayMemories.length) {
-      let memPic = "";
+      const memItems = [];
+      const seenPic = new Set();
+      const seenIco = new Set();
       for (const mem of dayMemories) {
-        const src = resolveMemPicSrc(mem.photo_id, assetsStore);
-        if (src) {
-          memPic = `<img class="cell-art-img cell-mem-portrait" src="${src}" alt="">`;
-          break;
+        const pid = mem.photo_id || "";
+        const src = pid ? resolveMemPicSrc(pid, assetsStore) : "";
+        if (src && !seenPic.has(pid)) {
+          seenPic.add(pid);
+          memItems.push(`<img class="cell-art-img cell-mem-portrait" src="${src}" alt="">`);
+        } else if (!src) {
+          const ik = mem.icon_id || mem.category || "auto";
+          if (!seenIco.has(ik)) {
+            seenIco.add(ik);
+            memItems.push(memoryIcon(mem, 20, assetsStore));
+          }
         }
       }
-      if (memPic) {
-        artworkHtml = artworkHtml ? `${memPic}${artworkHtml}` : memPic;
-      } else if (!artworkHtml) {
-        artworkHtml = memoryIcon(dayMemories[0], 22, assetsStore);
-      }
+      artItems = memItems.concat(artItems);
     }
+
+    if (r.virathams.includes("அமாவாசை")) artItems.push(`<span class="moon-orb">${I.SVG_AMAVASAI(9)}</span>`);
+    else if (r.virathams.includes("பௌர்ணமி")) artItems.push(`<span class="moon-orb">${I.SVG_POURNAMI(9)}</span>`);
+
+    const artCls = "art-box" + (artItems.length === 2 ? " art-multi-2" : (artItems.length >= 3 ? " art-multi-3" : ""));
+    const artworkHtml = artItems.join("");
 
     const yCls = r.yogam_code === "A" ? "y-a" : (r.yogam_code === "M" ? "y-m" : "y-s");
     const yLbl = r.yogam_code === "A" ? "அமி" : (r.yogam_code === "M" ? "மர" : "சித்");
@@ -402,10 +413,6 @@
     const tdateHtml = (r.tamil_day === 1 || r.day === 1)
       ? `<span class="tdate tdate-first">${r.tamil_month} ${r.tamil_day}</span>`
       : `<span class="tdate">${r.tamil_day}</span>`;
-
-    let moonOrb = "";
-    if (r.virathams.includes("அமாவாசை")) moonOrb = `<span class="moon-orb">${I.SVG_AMAVASAI(8)}</span>`;
-    else if (r.virathams.includes("பௌர்ணமி")) moonOrb = `<span class="moon-orb">${I.SVG_POURNAMI(8)}</span>`;
 
     const vaastuVert = r.vaastu_time ? '<div class="vaastu-vert">வாஸ்து நாள்</div>' : "";
     const dateCls = (r.sun_wkday === 0 || (r.holiday && r.holiday.is_public)) ? "big-date is-red" : "big-date";
@@ -426,7 +433,7 @@
                 ${memHtml}
               </div>
               <div class="center-stage">
-                <div class="art-box">${artworkHtml}${moonOrb}</div>
+                <div class="${artCls}">${artworkHtml}</div>
                 <div class="${dateCls}">${r.day}</div>
               </div>
             </div>
@@ -463,39 +470,74 @@
       (memByDay[d] = memByDay[d] || []).push(mem);
     }
 
-    const gridCls = numCols === 6 ? "cal-table cols-6" : "cal-table cols-5";
+    const orientation = settings.grid_orientation || "vertical";
     const useEmptyTimings = settings.empty_cell_timings !== false;
     const rowsHtml = [];
-    for (let rowI = 0; rowI < 7; rowI++) {
-      const [wTa, wEn] = WEEKDAYS[rowI];
-      const wCls = rowI === 0 ? "wk-cell wk-sun" : (rowI === 6 ? "wk-cell wk-sat" : "wk-cell");
-      const tds = [`<th class="${wCls}"><div class="wk-en">${wEn}</div><div class="wk-ta">${wTa}</div></th>`];
-      let rowTimingPlaced = false;
-      for (let colI = 0; colI < numCols; colI++) {
-        const c = grid[rowI][colI];
-        if (!c) {
-          if (useEmptyTimings && !rowTimingPlaced) {
-            rowTimingPlaced = true;
-            const [wta, nalla, rahu, yama, kuli, soolam] = WEEKDAY_TIMINGS[rowI];
-            const sunCls = rowI === 0 ? " empty-wk-sun" : (rowI === 6 ? " empty-wk-sat" : "");
-            tds.push(`
-              <td class="day-cell empty-cell empty-wk-card${sunCls}">
-                <div class="ewk-box">
-                  <div class="ewk-hdr">${wta} <span class="ewk-sub">(${wEn})</span></div>
-                  <div class="ewk-line"><b>ந.நே:</b> ${nalla}</div>
-                  <div class="ewk-line"><b>ராகு:</b> ${rahu}</div>
-                  <div class="ewk-line"><b>எம:</b> ${yama} | <b>குளி:</b> ${kuli}</div>
-                  <div class="ewk-line ewk-soo"><b>சூலம்:</b> ${soolam}</div>
-                </div>
-              </td>`);
-          } else {
-            tds.push('<td class="day-cell empty-cell"></td>');
-          }
-        } else {
-          tds.push(renderCell(c, memByDay[c.day] || [], assetsStore));
-        }
+    const emptyTimingTd = (wkIdx) => {
+      const [wta, nalla, rahu, yama, kuli, soolam] = WEEKDAY_TIMINGS[wkIdx];
+      const wEn = WEEKDAYS[wkIdx][1];
+      const sunCls = wkIdx === 0 ? " empty-wk-sun" : (wkIdx === 6 ? " empty-wk-sat" : "");
+      return `
+        <td class="day-cell empty-cell empty-wk-card${sunCls}">
+          <div class="ewk-box">
+            <div class="ewk-hdr">${wta} <span class="ewk-sub">(${wEn})</span></div>
+            <div class="ewk-line"><b>ந.நே:</b> ${nalla}</div>
+            <div class="ewk-line"><b>ராகு:</b> ${rahu}</div>
+            <div class="ewk-line"><b>எம:</b> ${yama} | <b>குளி:</b> ${kuli}</div>
+            <div class="ewk-line ewk-soo"><b>சூலம்:</b> ${soolam}</div>
+          </div>
+        </td>`;
+    };
+
+    let gridCls = numCols === 6 ? "cal-table cols-6" : "cal-table cols-5";
+    if (orientation === "horizontal") {
+      gridCls = `cal-table grid-horiz rows-${numCols}`;
+      const hdrCells = [];
+      for (let rowI = 0; rowI < 7; rowI++) {
+        const [wTa, wEn] = WEEKDAYS[rowI];
+        const hCls = rowI === 0 ? "wk-top-cell wk-top-sun" : (rowI === 6 ? "wk-top-cell wk-top-sat" : "wk-top-cell");
+        hdrCells.push(`<th class="${hCls}"><span class="wk-top-en">${wEn}</span> <span class="wk-top-ta">${wTa}</span></th>`);
       }
-      rowsHtml.push(`<tr>${tds.join("")}</tr>`);
+      rowsHtml.push(`<tr class="wk-top-row">${hdrCells.join("")}</tr>`);
+      const colTimingPlaced = Array(7).fill(false);
+      for (let colI = 0; colI < numCols; colI++) {
+        const tds = [];
+        for (let rowI = 0; rowI < 7; rowI++) {
+          const c = grid[rowI][colI];
+          if (!c) {
+            if (useEmptyTimings && !colTimingPlaced[rowI]) {
+              colTimingPlaced[rowI] = true;
+              tds.push(emptyTimingTd(rowI));
+            } else {
+              tds.push('<td class="day-cell empty-cell"></td>');
+            }
+          } else {
+            tds.push(renderCell(c, memByDay[c.day] || [], assetsStore));
+          }
+        }
+        rowsHtml.push(`<tr class="week-row">${tds.join("")}</tr>`);
+      }
+    } else {
+      for (let rowI = 0; rowI < 7; rowI++) {
+        const [wTa, wEn] = WEEKDAYS[rowI];
+        const wCls = rowI === 0 ? "wk-cell wk-sun" : (rowI === 6 ? "wk-cell wk-sat" : "wk-cell");
+        const tds = [`<th class="${wCls}"><div class="wk-en">${wEn}</div><div class="wk-ta">${wTa}</div></th>`];
+        let rowTimingPlaced = false;
+        for (let colI = 0; colI < numCols; colI++) {
+          const c = grid[rowI][colI];
+          if (!c) {
+            if (useEmptyTimings && !rowTimingPlaced) {
+              rowTimingPlaced = true;
+              tds.push(emptyTimingTd(rowI));
+            } else {
+              tds.push('<td class="day-cell empty-cell"></td>');
+            }
+          } else {
+            tds.push(renderCell(c, memByDay[c.day] || [], assetsStore));
+          }
+        }
+        rowsHtml.push(`<tr>${tds.join("")}</tr>`);
+      }
     }
 
     const sunStr = mData.sun_samples.join(" • ");
@@ -564,7 +606,7 @@
                   <span class="${titleCls}" style="letter-spacing:${titleLs};${titleColStyle}">${esc(calName)}</span>
                   <span class="orn-line"></span>
                 </div>
-                <div class="brand-year-badge">${year}</div>
+                ${settings.show_year_badge !== false ? `<div class="brand-year-badge">${year}</div>` : ""}
               </div>
               ${calSub ? `<div class="brand-en" style="${subColStyle}">${esc(calSub)}</div>` : ""}
               <div class="hero-tamil-sub" style="${subColStyle}">
@@ -601,8 +643,8 @@
           </section>
         </div>
         <footer class="bottom-strip">
-          <div class="timings-row">${timingCols}</div>
-          <div class="legend-bar">
+          ${!useEmptyTimings ? `<div class="timings-row">${timingCols}</div>` : ""}
+          <div class="legend-bar${useEmptyTimings ? " no-top-timings" : ""}">
             <span><b>குறியீடுகள்:</b></span>
             <span class="lg-item">${I.SVG_AMAVASAI(8)} அமாவாசை</span>
             <span class="lg-item">${I.SVG_POURNAMI(8)} பௌர்ணமி</span>
@@ -762,6 +804,21 @@ ${customFontCss}@page { size: ${pw} ${ph}; margin: ${pm}; }
 .grid-section { height: var(--cal-grid-h, ${gridH}cm); flex: 0 0 auto; padding: 0.09cm 0.14cm 0.07cm 0.14cm; overflow: hidden; }
 .cal-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
 .cal-table tbody tr { height: 14.28%; }
+.cal-table.grid-horiz tr.wk-top-row { height: 0.56cm; }
+.cal-table.grid-horiz.rows-5 tr.week-row { height: calc((100% - 0.56cm) / 5); }
+.cal-table.grid-horiz.rows-6 tr.week-row { height: calc((100% - 0.56cm) / 6); }
+.wk-top-cell { background: #FFF1F2; border: 0.8pt solid ${th.border}; text-align: center; vertical-align: middle; padding: 0.03cm; font-size: 8.2pt; font-weight: 900; color: ${th.primary}; line-height: 1; }
+.wk-top-sun { background: ${th.primary}; color: #FFFFFF; }
+.wk-top-sat { background: #EFF6FF; color: #1E3A8A; }
+.wk-top-ta { font-size: 6.4pt; font-weight: 800; opacity: 0.92; }
+.grid-horiz .big-date { font-size: calc(var(--cal-date-pt, ${datePt}pt) * 0.84); }
+.grid-horiz.rows-6 .big-date { font-size: calc(var(--cal-date6-pt, ${date6Pt}pt) * 0.82); }
+.grid-horiz .vert-tithi { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.96); }
+.grid-horiz .vaastu-vert { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.88); }
+.grid-horiz .ev-head { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 1.04); }
+.grid-horiz .tithi-time { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.85); }
+.grid-horiz .ewk-box { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.86); line-height: 1.1; }
+.grid-horiz .ewk-hdr { font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 1.04); }
 .wk-cell { width: 1.42cm; background: #FFF1F2; border: 0.8pt solid ${th.border}; text-align: center; vertical-align: middle; padding: 0.04cm; }
 .wk-sun { background: ${th.primary}; color: #FFFFFF; }
 .wk-sun .wk-en, .wk-sun .wk-ta { color: #FFFFFF; }
@@ -807,8 +864,10 @@ ${customFontCss}@page { size: ${pw} ${ph}; margin: ${pm}; }
 .mem-photo-ico { border-radius: 50%; object-fit: cover; border: 0.5pt solid #BE185D; flex-shrink: 0; display: inline-block; vertical-align: middle; }
 .cell-mem-portrait { border-radius: 4px; border: 0.9pt solid #DB2777; box-shadow: 0 1px 2px rgba(0,0,0,0.2); object-fit: cover; }
 .center-stage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
-.art-box { position: absolute; left: 0.01cm; bottom: 0.02cm; display: flex; align-items: flex-end; gap: 0.02cm; max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.88); max-height: var(--cal-icon-cm, ${iconCm}cm); z-index: 1; }
-.cols-6 .art-box { max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.7); max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.84); }
+.art-box { position: absolute; left: 0.01cm; bottom: 0.02cm; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.03cm; max-width: 68%; max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 1.08); z-index: 1; pointer-events: none; }
+.art-box.art-multi-2 .cell-art-img, .art-box.art-multi-2 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.72); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.72); }
+.art-box.art-multi-3 .cell-art-img, .art-box.art-multi-3 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.56); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.56); }
+.grid-horiz .cell-art-img, .grid-horiz .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.78); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.72); }
 .cell-art-img { max-height: var(--cal-icon-cm, ${iconCm}cm); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.84); width: auto; height: auto; object-fit: contain; display: block; }
 .cols-6 .cell-art-img { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.82); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.66); }
 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.82); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.84); display: block; }
@@ -861,6 +920,7 @@ ${customFontCss}@page { size: ${pw} ${ph}; margin: ${pm}; }
 .tc-lbl { font-weight: 700; color: #475569; }
 .tc-soo { color: #7C2D12; font-weight: 700; }
 .legend-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; font-size: 5pt; color: #334155; margin-top: 0.055cm; padding-top: 0.04cm; border-top: 0.45pt dashed #CBD5E1; }
+.legend-bar.no-top-timings { margin-top: 0; padding-top: 0; border-top: none; }
 .lg-item { display: inline-flex; align-items: center; gap: 0.05cm; }
 `;
   }

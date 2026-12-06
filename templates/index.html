@@ -120,6 +120,12 @@
               <option value="outline">Bold Outline</option>
             </select>
           </div>
+          <div class="ctrl-group">
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#e2e8f0;cursor:pointer;">
+              <input type="checkbox" id="showYearBadgeChk" checked style="width:15px;height:15px;accent-color:#f59e0b;">
+              Show Year Badge next to Title (e.g., 2027)
+            </label>
+          </div>
 
           <div class="sub-box" style="margin-bottom:13px;">
             <div class="row-between" style="margin-bottom:6px;">
@@ -359,6 +365,14 @@
 
         <!-- TAB 3: Grid, Font & Icon Sizes -->
         <section id="tab-layout" class="tab-panel">
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="gridOrientationSelect">Monthly Day Grid Layout</label>
+            <select id="gridOrientationSelect" class="ctrl-input">
+              <option value="vertical">Vertical (Tamil Wall Columns — SUN..SAT Left)</option>
+              <option value="horizontal">Horizontal (Classic Rows — SUN..SAT Top)</option>
+            </select>
+          </div>
+
           <div class="ctrl-group">
             <label class="ctrl-label">Date Grid Height <span id="valGridH" class="val-tag">16.6cm</span></label>
             <input type="range" id="gridHSlider" min="11.0" max="20.2" step="0.1" value="16.6">

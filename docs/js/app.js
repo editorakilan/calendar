@@ -68,6 +68,8 @@
     pic_frame_px: 2,
     pic_radius_px: 8,
     empty_cell_timings: true,
+    show_year_badge: true,
+    grid_orientation: "vertical",
     banner_assignments: {},
     banner_adjustments: {},
     logo_id: "gopuram",
@@ -497,6 +499,10 @@
     document.getElementById("bannerFrameSelect").value = s.banner_frame || "matted";
     const eChk = document.getElementById("emptyCellTimingsChk");
     if (eChk) eChk.checked = (s.empty_cell_timings !== false);
+    const ybChk = document.getElementById("showYearBadgeChk");
+    if (ybChk) ybChk.checked = (s.show_year_badge !== false);
+    const goSel = document.getElementById("gridOrientationSelect");
+    if (goSel) goSel.value = s.grid_orientation || "vertical";
 
     document.querySelectorAll(".banner-align-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.align === (s.banner_text_align || "center"));
@@ -1025,6 +1031,14 @@
     };
     document.getElementById("emptyCellTimingsChk").onchange = (e) => {
       state.settings.empty_cell_timings = e.target.checked;
+      scheduleRender(20);
+    };
+    document.getElementById("showYearBadgeChk").onchange = (e) => {
+      state.settings.show_year_badge = e.target.checked;
+      scheduleRender(20);
+    };
+    document.getElementById("gridOrientationSelect").onchange = (e) => {
+      state.settings.grid_orientation = e.target.value;
       scheduleRender(20);
     };
     document.getElementById("bannerColor1").oninput = (e) => {
