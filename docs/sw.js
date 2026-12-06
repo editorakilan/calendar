@@ -1,4 +1,4 @@
-const CACHE_NAME = "akvp-calendar-v7";
+const CACHE_NAME = "akvp-calendar-v8";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

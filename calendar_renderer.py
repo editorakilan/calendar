@@ -537,9 +537,9 @@ def render_cell(r, day_memories, inline_b64=False):
               {f'<div class="ev-sub">{html.escape(extra_vir)}</div>' if extra_vir else ''}
               {mem_html}
             </div>
-            <div class="center-stage">
-              <div class="{art_cls}">{artwork_html}</div>
+            <div class="center-stage{' has-art' if artwork_html else ''}">
               <div class="{date_cls}">{r['day']}</div>
+              {f'<div class="{art_cls}">{artwork_html}</div>' if artwork_html else ''}
             </div>
           </div>
           {vaastu_vert}
@@ -803,6 +803,7 @@ def build_calendar_css(settings, for_print=False):
     grid_h = float(settings.get("grid_height_cm", 16.6))
     date_pt = float(settings.get("date_font_pt", 25))
     date6_pt = round(date_pt * 0.84, 1)
+    tdate_pt = float(settings.get("tamil_date_pt", 7.5))
     cell_text_pt = float(settings.get("cell_text_pt", 4.4))
     icon_cm = float(settings.get("icon_size_cm", 1.02))
     icon6_cm = round(icon_cm * 0.82, 2)
@@ -1381,59 +1382,63 @@ def build_calendar_css(settings, for_print=False):
   object-fit: cover;
 }}
 
-.center-stage {{ flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }}
+.center-stage {{
+  flex: 1; position: relative; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 0.03cm; min-height: 0;
+}}
+.center-stage.has-art {{ justify-content: flex-end; }}
+.center-stage.has-art .big-date {{ flex: 1; display: flex; align-items: center; justify-content: center; }}
 .art-box {{
-  position: absolute; left: 0.01cm; bottom: 0.02cm;
-  display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 0.03cm;
-  max-width: 96%;
+  position: relative;
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start;
+  align-self: flex-start; gap: 0.04cm; max-width: 100%; flex-shrink: 0;
   z-index: 1; pointer-events: none;
 }}
+.cell-art-img, .cell-art-svg {{
+  height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.80);
+  width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.80);
+  max-height: none; max-width: none;
+  object-fit: contain; display: block; flex-shrink: 0;
+}}
 .art-box.art-multi-2 .cell-art-img, .art-box.art-multi-2 .cell-art-svg {{
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.68);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.68);
+  height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.62);
+  width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.62);
 }}
 .art-box.art-multi-3 .cell-art-img, .art-box.art-multi-3 .cell-art-svg {{
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.52);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.52);
+  height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.48);
+  width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.48);
 }}
 .art-box.art-multi-4 .cell-art-img, .art-box.art-multi-4 .cell-art-svg {{
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.42);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.42);
+  height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.38);
+  width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.38);
+}}
+.cols-6 .cell-art-img, .cols-6 .cell-art-svg {{
+  height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.66);
+  width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.66);
 }}
 .grid-horiz .cell-art-img, .grid-horiz .cell-art-svg {{
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.78);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.72);
+  height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.68);
+  width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.68);
+}}
+.grid-horiz .art-box.art-multi-2 .cell-art-img, .grid-horiz .art-box.art-multi-2 .cell-art-svg {{
+  height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.56);
+  width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.56);
 }}
 .grid-horiz .art-box.art-multi-3 .cell-art-img, .grid-horiz .art-box.art-multi-3 .cell-art-svg {{
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.46);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.46);
+  height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.42);
+  width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.42);
 }}
 .grid-horiz .art-box.art-multi-4 .cell-art-img, .grid-horiz .art-box.art-multi-4 .cell-art-svg {{
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.36);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.36);
+  height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.34);
+  width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.34);
 }}
-.cell-art-img {{
-  max-height: var(--cal-icon-cm, {icon_cm}cm);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.84);
-  width: auto; height: auto; object-fit: contain; display: block;
-}}
-.cols-6 .cell-art-img {{
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.82);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.66);
-}}
-.cell-art-svg {{
-  max-height: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.82);
-  max-width: calc(var(--cal-icon-cm, {icon_cm}cm) * 0.84);
-  display: block;
-}}
-.moon-orb {{ display: inline-flex; align-items: center; }}
+.moon-orb {{ display: inline-flex; align-items: center; flex-shrink: 0; }}
 
 .big-date {{
   position: relative; z-index: 2;
   font-size: var(--cal-date-pt, {date_pt}pt);
-  font-weight: 900; line-height: 0.86; color: #1E1B6A;
+  font-weight: 900; line-height: 0.88; color: #1E1B6A;
   letter-spacing: -0.7px; text-align: center;
-  text-shadow: 0 0 3px rgba(255,255,255,0.88);
 }}
 .cols-6 .big-date {{ font-size: var(--cal-date6-pt, {date6_pt}pt); letter-spacing: -0.5px; }}
 .big-date.is-red {{ color: #DC2626; }}
@@ -1453,9 +1458,9 @@ def build_calendar_css(settings, for_print=False):
 .y-s {{ background: #E0F2FE; color: #075985; }}
 .y-m {{ background: #FEE2E2; color: #991B1B; }}
 
-.tdate {{ font-size: 6.8pt; font-weight: 900; color: #0F172A; line-height: 1; flex-shrink: 0; }}
+.tdate {{ font-size: var(--cal-tdate-pt, {tdate_pt}pt); font-weight: 900; color: #0F172A; line-height: 1; flex-shrink: 0; }}
 .tdate-first {{
-  background: {th['primary']}; color: #FFFFFF; font-size: 5pt;
+  background: {th['primary']}; color: #FFFFFF; font-size: calc(var(--cal-tdate-pt, {tdate_pt}pt) * 0.78);
   padding: 0.015cm 0.06cm; border-radius: 2px;
 }}
 

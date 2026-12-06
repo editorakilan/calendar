@@ -39,6 +39,7 @@ const LAYOUT_DEFAULTS = {
   pic_radius_px: 8,
   grid_height_cm: 16.6,
   date_font_pt: 25,
+  tamil_date_pt: 7.5,
   cell_text_pt: 4.4,
   icon_size_cm: 1.02,
   almanac_font_pt: 5.75,
@@ -141,6 +142,7 @@ function applyLiveCssVars() {
   canvas.style.setProperty("--cal-grid-h", `${s.grid_height_cm || 16.6}cm`);
   canvas.style.setProperty("--cal-date-pt", `${datePt}pt`);
   canvas.style.setProperty("--cal-date6-pt", `${date6Pt}pt`);
+  canvas.style.setProperty("--cal-tdate-pt", `${s.tamil_date_pt || 7.5}pt`);
   canvas.style.setProperty("--cal-cell-pt", `${s.cell_text_pt || 4.4}pt`);
   canvas.style.setProperty("--cal-icon-cm", `${s.icon_size_cm || 1.02}cm`);
   canvas.style.setProperty("--cal-alm-pt", `${s.almanac_font_pt || 5.75}pt`);
@@ -248,6 +250,7 @@ function syncControlsFromSettings() {
     ["picRadiusSlider", "valPicRadius", "pic_radius_px", "px"],
     ["gridHSlider", "valGridH", "grid_height_cm", "cm"],
     ["datePtSlider", "valDatePt", "date_font_pt", "pt"],
+    ["tdatePtSlider", "valTdatePt", "tamil_date_pt", "pt"],
     ["cellPtSlider", "valCellPt", "cell_text_pt", "pt"],
     ["iconCmSlider", "valIconCm", "icon_size_cm", "cm"],
     ["almPtSlider", "valAlmPt", "almanac_font_pt", "pt"],
@@ -528,7 +531,26 @@ function renderBannerGallery() {
     const div = document.createElement("div");
     div.className = "banner-item" + (b.id === selectedId ? " active" : "");
     div.title = `Assign ${b.label} to ${MONTH_NAMES[m - 1]}`;
-    div.innerHTML = `<img src="${b.thumb}?v=${ver}" alt="${b.label}"><span>${b.label}</span>`;
+    div.innerHTML = `<button type="button" class="banner-del-btn" title="Delete ${b.label}">✕</button><img src="${b.thumb}?v=${ver}" alt="${b.label}"><span>${b.label}</span>`;
+    const delBtn = div.querySelector(".banner-del-btn");
+    delBtn.onclick = async (ev) => {
+      ev.stopPropagation();
+      try {
+        const res = await fetch("/api/delete-banner", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ banner_id: b.id }),
+        }).then((r) => r.json());
+        if (res.ok) {
+          state.banners = res.banners;
+          state.settings = res.settings;
+          renderBannerGallery();
+          await renderPreview();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    };
     div.onclick = () => {
       if (!state.settings.banner_assignments) state.settings.banner_assignments = {};
       state.settings.banner_assignments[String(m)] = b.id;
@@ -1238,6 +1260,13 @@ function bindEvents() {
     applyLiveBannerPos();
     scheduleSaveSettings();
   };
+  document.getElementById("clearMonthBannerBtn").onclick = () => {
+    const m = String(getEffectiveMonthForBanner());
+    if (!state.settings.banner_assignments) state.settings.banner_assignments = {};
+    state.settings.banner_assignments[m] = "";
+    renderBannerGallery();
+    scheduleRender(30);
+  };
   document.getElementById("cropBannerBtn").onclick = openCropForBanner;
 
   // Instant CSS size sliders
@@ -1250,6 +1279,7 @@ function bindEvents() {
     ["picRadiusSlider", "valPicRadius", "pic_radius_px", "px"],
     ["gridHSlider", "valGridH", "grid_height_cm", "cm"],
     ["datePtSlider", "valDatePt", "date_font_pt", "pt"],
+    ["tdatePtSlider", "valTdatePt", "tamil_date_pt", "pt"],
     ["cellPtSlider", "valCellPt", "cell_text_pt", "pt"],
     ["iconCmSlider", "valIconCm", "icon_size_cm", "cm"],
     ["almPtSlider", "valAlmPt", "almanac_font_pt", "pt"],

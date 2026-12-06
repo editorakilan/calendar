@@ -433,9 +433,9 @@
                 ${extraVir ? `<div class="ev-sub">${esc(extraVir)}</div>` : ""}
                 ${memHtml}
               </div>
-              <div class="center-stage">
-                <div class="${artCls}">${artworkHtml}</div>
+              <div class="center-stage${artworkHtml ? " has-art" : ""}">
                 <div class="${dateCls}">${r.day}</div>
+                ${artworkHtml ? `<div class="${artCls}">${artworkHtml}</div>` : ""}
               </div>
             </div>
             ${vaastuVert}
@@ -694,6 +694,7 @@
     const gridH = parseFloat(settings.grid_height_cm || 16.6);
     const datePt = parseFloat(settings.date_font_pt || 25);
     const date6Pt = (datePt * 0.84).toFixed(1);
+    const tdatePt = parseFloat(settings.tamil_date_pt || 7.5);
     const cellTextPt = parseFloat(settings.cell_text_pt || 4.4);
     const iconCm = parseFloat(settings.icon_size_cm || 1.02);
     const almPt = parseFloat(settings.almanac_font_pt || 5.75);
@@ -870,18 +871,24 @@ ${customFontCss}@page { size: ${pw} ${ph}; margin: ${pm}; }
 .mem-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mem-photo-ico { border-radius: 50%; object-fit: cover; border: 0.5pt solid #BE185D; flex-shrink: 0; display: inline-block; vertical-align: middle; }
 .cell-mem-portrait { border-radius: 4px; border: 0.9pt solid #DB2777; box-shadow: 0 1px 2px rgba(0,0,0,0.2); object-fit: cover; }
-.center-stage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
-.art-box { position: absolute; left: 0.01cm; bottom: 0.02cm; display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 0.03cm; max-width: 96%; z-index: 1; pointer-events: none; }
-.art-box.art-multi-2 .cell-art-img, .art-box.art-multi-2 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.68); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.68); }
-.art-box.art-multi-3 .cell-art-img, .art-box.art-multi-3 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.52); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.52); }
-.art-box.art-multi-4 .cell-art-img, .art-box.art-multi-4 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.42); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.42); }
-.grid-horiz .cell-art-img, .grid-horiz .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.78); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.72); }
-.grid-horiz .art-box.art-multi-3 .cell-art-img, .grid-horiz .art-box.art-multi-3 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.46); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.46); }
-.grid-horiz .art-box.art-multi-4 .cell-art-img, .grid-horiz .art-box.art-multi-4 .cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.36); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.36); }
-.cell-art-img { max-height: var(--cal-icon-cm, ${iconCm}cm); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.84); width: auto; height: auto; object-fit: contain; display: block; }
-.cols-6 .cell-art-img { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.82); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.66); }
-.cell-art-svg { max-height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.82); max-width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.84); display: block; }
-.moon-orb { display: inline-flex; align-items: center; }
+.center-stage { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.04cm; min-height: 0; overflow: hidden; }
+.center-stage.has-art { justify-content: center; gap: 0.03cm; }
+.center-stage.has-art .big-date { line-height: 0.82; }
+.art-box { position: relative; display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 0.05cm; max-width: 98%; z-index: 1; pointer-events: none; flex-shrink: 0; }
+.cell-art-img, .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.80); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.80); object-fit: contain; display: block; flex-shrink: 0; }
+.art-box.art-multi-2 .cell-art-img, .art-box.art-multi-2 .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.62); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.62); }
+.art-box.art-multi-3 .cell-art-img, .art-box.art-multi-3 .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.48); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.48); }
+.art-box.art-multi-4 .cell-art-img, .art-box.art-multi-4 .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.38); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.38); }
+.cols-6 .cell-art-img, .cols-6 .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.68); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.68); }
+.cols-6 .art-box.art-multi-2 .cell-art-img, .cols-6 .art-box.art-multi-2 .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.54); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.54); }
+.cols-6 .art-box.art-multi-3 .cell-art-img, .cols-6 .art-box.art-multi-3 .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.42); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.42); }
+.cols-6 .art-box.art-multi-4 .cell-art-img, .cols-6 .art-box.art-multi-4 .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.34); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.34); }
+.grid-horiz .center-stage.has-art { gap: 0.02cm; }
+.grid-horiz .cell-art-img, .grid-horiz .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.64); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.64); }
+.grid-horiz .art-box.art-multi-2 .cell-art-img, .grid-horiz .art-box.art-multi-2 .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.50); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.50); }
+.grid-horiz .art-box.art-multi-3 .cell-art-img, .grid-horiz .art-box.art-multi-3 .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.40); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.40); }
+.grid-horiz .art-box.art-multi-4 .cell-art-img, .grid-horiz .art-box.art-multi-4 .cell-art-svg { width: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.32); height: calc(var(--cal-icon-cm, ${iconCm}cm) * 0.32); }
+.moon-orb { display: inline-flex; align-items: center; flex-shrink: 0; }
 .big-date { position: relative; z-index: 2; font-size: var(--cal-date-pt, ${datePt}pt); font-weight: 900; line-height: 0.86; color: #1E1B6A; letter-spacing: -0.7px; text-align: center; text-shadow: 0 0 3px rgba(255,255,255,0.88); }
 .cols-6 .big-date { font-size: var(--cal-date6-pt, ${date6Pt}pt); letter-spacing: -0.5px; }
 .big-date.is-red { color: #DC2626; }
@@ -892,8 +899,8 @@ ${customFontCss}@page { size: ${pw} ${ph}; margin: ${pm}; }
 .y-a { background: #DCFCE7; color: #166534; }
 .y-s { background: #E0F2FE; color: #075985; }
 .y-m { background: #FEE2E2; color: #991B1B; }
-.tdate { font-size: 6.8pt; font-weight: 900; color: #0F172A; line-height: 1; flex-shrink: 0; }
-.tdate-first { background: ${th.primary}; color: #FFFFFF; font-size: 5pt; padding: 0.015cm 0.06cm; border-radius: 2px; }
+.tdate { font-size: var(--cal-tdate-pt, ${tdatePt}pt); font-weight: 900; color: #0F172A; line-height: 1; flex-shrink: 0; }
+.tdate-first { background: ${th.primary}; color: #FFFFFF; font-size: calc(var(--cal-tdate-pt, ${tdatePt}pt) * 0.78); padding: 0.015cm 0.06cm; border-radius: 2px; }
 .almanac-section { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.14cm; padding: 0.04cm 0.14cm 0.08cm 0.14cm; overflow: hidden; min-height: 0; }
 .alm-col { display: flex; flex-direction: column; gap: 0.08cm; min-height: 0; }
 .ev-svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }

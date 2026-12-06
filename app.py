@@ -70,6 +70,7 @@ DEFAULT_SETTINGS = {
     "logo_id": "gopuram",
     "grid_height_cm": 16.6,
     "date_font_pt": 25,
+    "tamil_date_pt": 7.5,
     "cell_text_pt": 4.4,
     "icon_size_cm": 1.02,
     "almanac_font_pt": 5.75,
@@ -327,6 +328,26 @@ def api_crop_banner():
     s["crop_version"] = int(s.get("crop_version", 0) or 0) + 1
     save_settings(s)
     return jsonify({"ok": True, "crop_version": s["crop_version"], "banners": list_banners()})
+
+@app.route("/api/delete-banner", methods=["POST"])
+def api_delete_banner():
+    import shutil
+    payload = request.get_json(force=True)
+    banner_id = str(payload.get("banner_id", "")).strip()
+    if not banner_id or not banner_id.startswith("up_") or "/" in banner_id or "\\" in banner_id:
+        return jsonify({"error": "Invalid banner id"}), 400
+    target_dir = (BANNERS_UP_DIR / banner_id).resolve()
+    if target_dir.parent != BANNERS_UP_DIR.resolve() or not target_dir.exists():
+        return jsonify({"error": "Banner not found"}), 404
+    shutil.rmtree(target_dir, ignore_errors=True)
+    s = load_settings()
+    assign = s.get("banner_assignments") or {}
+    for k, v in list(assign.items()):
+        if v == banner_id:
+            assign[k] = ""
+    s["banner_assignments"] = assign
+    save_settings(s)
+    return jsonify({"ok": True, "banners": list_banners(), "settings": s})
 
 @app.route("/api/upload-memory-pic", methods=["POST"])
 def api_upload_memory_pic():
