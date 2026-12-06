@@ -1,4 +1,4 @@
-const CACHE_NAME = "akvp-calendar-v1";
+const CACHE_NAME = "akvp-calendar-v2";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -20,14 +20,7 @@ const PRECACHE_URLS = [
   "./assets/nandi.png",
   "./assets/perumal.png",
   "./assets/pongal.png",
-  "./assets/shiva.png",
-  "./assets/banner_framed/banner_framed_1.png",
-  "./assets/banner_framed/banner_framed_2.png",
-  "./assets/banner_framed/banner_framed_3.png",
-  "./assets/banner_framed/banner_framed_4.png",
-  "./assets/banner_framed/banner_framed_5.png",
-  "./assets/banner_framed/banner_framed_6.png",
-  "./assets/banner_framed/banner_framed_7.png"
+  "./assets/shiva.png"
 ];
 
 self.addEventListener("install", (event) => {

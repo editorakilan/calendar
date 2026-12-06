@@ -158,26 +158,12 @@ def resolve_banner_src(month_num, settings, inline_b64=False):
     assignments = settings.get("banner_assignments", {})
     chosen = assignments.get(str(month_num)) or assignments.get("all")
     if not chosen:
-        idx = ((month_num - 1) % 7) + 1
-        chosen = f"default_{idx}"
+        return ""
 
-    # Map chosen id + mode to file on disk
-    if chosen.startswith("default_"):
-        idx = chosen.split("_")[1]
-        if mode == "color_sketch":
-            p = BASE_DIR / "assets" / "banner_framed" / f"banner_framed_{idx}.png"
-        elif mode == "graphite_sketch":
-            p = BASE_DIR / "assets" / "banner_graphite" / f"banner_graphite_{idx}.png"
-        else:
-            p = BASE_DIR / "assets" / "banner_soft" / f"banner_soft_{idx}.png"
-        if not p.exists():
-            p = BASE_DIR / "assets" / "banner_framed" / f"banner_framed_{idx}.png"
-    else:
-        # Custom uploaded image ID
-        up_dir = BASE_DIR / "uploads" / "banners" / chosen
-        p = up_dir / f"{mode}.png"
-        if not p.exists():
-            p = up_dir / "color_sketch.png"
+    up_dir = BASE_DIR / "uploads" / "banners" / chosen
+    p = up_dir / f"{mode}.png"
+    if not p.exists():
+        p = up_dir / "color_sketch.png"
 
     if not p.exists():
         return ""
@@ -185,9 +171,6 @@ def resolve_banner_src(month_num, settings, inline_b64=False):
         return _img_to_data_uri(p)
     ver = int(settings.get("crop_version", 0) or 0)
     vq = f"?v={ver}" if ver else ""
-    if chosen.startswith("default_"):
-        rel = p.relative_to(BASE_DIR).as_posix()
-        return f"/{rel}{vq}"
     return f"/uploads/banners/{chosen}/{p.name}{vq}"
 
 def resolve_logo_html(settings, inline_b64=False):

@@ -117,21 +117,12 @@
     const mode = settings.banner_mode || "color_sketch";
     if (mode === "none") return "";
     const assign = settings.banner_assignments || {};
-    let chosen = assign[String(monthNum)] || assign.all;
-    if (!chosen) {
-      chosen = `default_${((monthNum - 1) % 7) + 1}`;
-    }
+    const chosen = assign[String(monthNum)] || assign.all;
+    if (!chosen) return "";
 
     const customOverrides = (assetsStore && assetsStore.bannerOverrides) || {};
     if (customOverrides[chosen] && customOverrides[chosen][mode]) {
       return customOverrides[chosen][mode];
-    }
-
-    if (chosen.startsWith("default_")) {
-      const idx = chosen.split("_")[1];
-      if (mode === "color_sketch") return `./assets/banner_framed/banner_framed_${idx}.png`;
-      if (mode === "graphite_sketch") return `./assets/banner_graphite/banner_graphite_${idx}.png`;
-      return `./assets/banner_soft/banner_soft_${idx}.png`;
     }
 
     const customBanners = (assetsStore && assetsStore.customBanners) || [];
@@ -139,7 +130,7 @@
     if (found && found.variants) {
       return found.variants[mode] || found.variants.color_sketch || "";
     }
-    return `./assets/banner_framed/banner_framed_${((monthNum - 1) % 7) + 1}.png`;
+    return "";
   }
 
   function resolveLogoHtml(settings, assetsStore) {

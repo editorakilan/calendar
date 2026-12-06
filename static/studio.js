@@ -231,11 +231,15 @@ function renderBannerGallery() {
   const m = getEffectiveMonthForBanner();
   document.getElementById("activeMonthLabel").textContent = MONTH_NAMES[m - 1].slice(0, 3);
   const assign = state.settings.banner_assignments || {};
-  const selectedId = assign[String(m)] || "default_1";
+  const selectedId = assign[String(m)] || "";
   const ver = state.settings.crop_version || 0;
 
   const gal = document.getElementById("bannerGallery");
   gal.innerHTML = "";
+  if (!state.banners.length) {
+    gal.innerHTML = `<div style="grid-column:1/-1;padding:12px;text-align:center;font-size:11.5px;color:#94a3b8;">No banner photos uploaded yet. Click <b>+ Upload Photo(s)</b> above to add your own portrait.</div>`;
+    return;
+  }
   for (const b of state.banners) {
     const div = document.createElement("div");
     div.className = "banner-item" + (b.id === selectedId ? " active" : "");
@@ -477,7 +481,11 @@ function openCropModal(title, srcUrl, aspect, showEffectRow) {
 function openCropForBanner() {
   const m = getEffectiveMonthForBanner();
   const assign = state.settings.banner_assignments || {};
-  const bannerId = assign[String(m)] || "default_1";
+  const bannerId = assign[String(m)] || "";
+  if (!bannerId) {
+    alert("Please upload and select a banner photo first.");
+    return;
+  }
   cropCtx.mode = "banner";
   cropCtx.bannerId = bannerId;
   cropCtx.fileObj = null;

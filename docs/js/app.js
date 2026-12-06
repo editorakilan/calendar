@@ -39,7 +39,7 @@
     banner_frame: "matted",
     banner_height_cm: 3.7,
     banner_pic_width_cm: 4.15,
-    banner_assignments: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [String(i + 1), `default_${(i % 7) + 1}`])),
+    banner_assignments: {},
     banner_adjustments: {},
     logo_id: "gopuram",
     grid_height_cm: 16.6,
@@ -173,13 +173,7 @@
   }
 
   function getBannerList() {
-    const ov = state.assetsStore.bannerOverrides || {};
     const list = [];
-    for (let i = 1; i <= 7; i++) {
-      const id = `default_${i}`;
-      const thumb = (ov[id] && ov[id].color_sketch) || `./assets/banner_framed/banner_framed_${i}.png`;
-      list.push({ id, label: `Portrait ${i}`, thumb });
-    }
     for (const cb of (state.assetsStore.customBanners || [])) {
       list.push({ id: cb.id, label: cb.label, thumb: cb.variants.color_sketch });
     }
@@ -190,11 +184,16 @@
     const m = getEffectiveMonthForBanner();
     document.getElementById("activeMonthLabel").textContent = MONTH_NAMES[m - 1].slice(0, 3);
     const assign = state.settings.banner_assignments || {};
-    const selectedId = assign[String(m)] || "default_1";
+    const selectedId = assign[String(m)] || "";
     const gal = document.getElementById("bannerGallery");
     gal.innerHTML = "";
+    const banners = getBannerList();
+    if (!banners.length) {
+      gal.innerHTML = `<div style="grid-column:1/-1;padding:12px;text-align:center;font-size:11.5px;color:#94a3b8;">No banner photos uploaded yet. Click <b>+ Upload Photo(s)</b> above to add your own portrait.</div>`;
+      return;
+    }
 
-    for (const b of getBannerList()) {
+    for (const b of banners) {
       const div = document.createElement("div");
       div.className = "banner-item" + (b.id === selectedId ? " active" : "");
       div.title = `Assign ${b.label} to ${MONTH_NAMES[m - 1]}`;
@@ -500,19 +499,16 @@
 
   function openCropForBanner() {
     const m = getEffectiveMonthForBanner();
-    const bannerId = (state.settings.banner_assignments || {})[String(m)] || "default_1";
+    const bannerId = (state.settings.banner_assignments || {})[String(m)] || "";
+    const cb = (state.assetsStore.customBanners || []).find((b) => b.id === bannerId);
+    if (!cb || !cb.originalDataUrl) {
+      alert("Please upload and select a banner photo first.");
+      return;
+    }
     cropCtx.mode = "banner";
     cropCtx.bannerId = bannerId;
-    let srcUrl;
-    if (bannerId.startsWith("default_")) {
-      const idx = bannerId.split("_")[1];
-      srcUrl = `./assets/raw_banners/Media (${idx}).jpeg`;
-    } else {
-      const cb = (state.assetsStore.customBanners || []).find((b) => b.id === bannerId);
-      srcUrl = cb ? cb.originalDataUrl : `./assets/raw_banners/Media (1).jpeg`;
-    }
-    cropCtx.rawDataUrl = srcUrl;
-    openCropModal(`Crop Banner Portrait (${MONTH_NAMES[m - 1]})`, srcUrl, 540 / 460, false);
+    cropCtx.rawDataUrl = cb.originalDataUrl;
+    openCropModal(`Crop Banner Portrait (${MONTH_NAMES[m - 1]})`, cb.originalDataUrl, 540 / 460, false);
   }
 
   async function openCropForNewMemPic(file) {
@@ -728,6 +724,7 @@
 
     document.getElementById("rotateBannerBtn").onclick = () => {
       const list = getBannerList();
+      if (!list.length) return;
       const next = {};
       for (let i = 1; i <= 12; i++) next[String(i)] = list[(i - 1) % list.length].id;
       state.settings.banner_assignments = next;

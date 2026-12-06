@@ -38,7 +38,7 @@ DEFAULT_SETTINGS = {
     "banner_frame": "matted",
     "banner_height_cm": 3.7,
     "banner_pic_width_cm": 4.15,
-    "banner_assignments": {str(m): f"default_{((m - 1) % 7) + 1}" for m in range(1, 13)},
+    "banner_assignments": {},
     "banner_adjustments": {},
     "crop_version": 0,
     "logo_id": "gopuram",
@@ -84,12 +84,6 @@ def save_memories(mems):
 
 def list_banners():
     items = []
-    for i in range(1, 8):
-        items.append({
-            "id": f"default_{i}",
-            "label": f"Portrait {i}",
-            "thumb": f"/assets/banner_framed/banner_framed_{i}.png",
-        })
     for folder in sorted(BANNERS_UP_DIR.iterdir()):
         if folder.is_dir() and (folder / "color_sketch.png").exists():
             meta_p = folder / "meta.json"
@@ -235,10 +229,8 @@ def api_upload_banner():
     return jsonify({"ok": True, "created": created, "banners": list_banners()})
 
 def _resolve_banner_source_path(banner_id: str):
-    if banner_id.startswith("default_"):
-        idx = banner_id.split("_")[1]
-        p = BASE_DIR / "Banner" / f"Media ({idx}).jpeg"
-        return p if p.exists() else None
+    if not banner_id:
+        return None
     up_dir = BANNERS_UP_DIR / banner_id
     for cand in ("original.png", "soft_photo.png", "color_sketch.png"):
         p = up_dir / cand
@@ -262,16 +254,7 @@ def api_crop_banner():
     if not src or not crop:
         return jsonify({"error": "Invalid banner or crop"}), 400
     im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
-
-    if banner_id.startswith("default_"):
-        idx = banner_id.split("_")[1]
-        tmp_dir = BASE_DIR / "assets" / f"_tmp_crop_{idx}"
-        render_variants(im, tmp_dir, crop_dict=crop)
-        (tmp_dir / "color_sketch.png").replace(BASE_DIR / "assets" / "banner_framed" / f"banner_framed_{idx}.png")
-        (tmp_dir / "graphite_sketch.png").replace(BASE_DIR / "assets" / "banner_graphite" / f"banner_graphite_{idx}.png")
-        (tmp_dir / "soft_photo.png").replace(BASE_DIR / "assets" / "banner_soft" / f"banner_soft_{idx}.png")
-    else:
-        render_variants(im, BANNERS_UP_DIR / banner_id, crop_dict=crop)
+    render_variants(im, BANNERS_UP_DIR / banner_id, crop_dict=crop)
 
     s = load_settings()
     s["crop_version"] = int(s.get("crop_version", 0) or 0) + 1
@@ -397,7 +380,6 @@ def api_export_pdf():
     return send_file(pdf_p, as_attachment=True, download_name=dl_name, mimetype="application/pdf")
 
 if __name__ == "__main__":
-    ensure_default_variants()
     # Pre-warm 2027 cache
     compute_year_panchangam(2027)
     port = int(os.environ.get("PORT", 5050))
