@@ -74,7 +74,7 @@
     banner_adjustments: {},
     logo_id: "gopuram",
     grid_height_cm: 16.6,
-    date_font_pt: 25,
+    date_font_pt: 47.5,
     tamil_date_pt: 7.5,
     cell_text_pt: 4.4,
     icon_size_cm: 1.02,
@@ -90,7 +90,7 @@
     pic_frame_px: 2,
     pic_radius_px: 8,
     grid_height_cm: 16.6,
-    date_font_pt: 25,
+    date_font_pt: 47.5,
     tamil_date_pt: 7.5,
     cell_text_pt: 4.4,
     icon_size_cm: 1.02,
@@ -181,7 +181,7 @@
     const canvas = document.getElementById("calendarCanvas");
     const s = state.settings;
     if (!canvas) return;
-    const datePt = parseFloat(s.date_font_pt || 25);
+    const datePt = parseFloat(s.date_font_pt || 47.5);
     canvas.style.setProperty("--cal-title-pt", `${s.title_font_pt || 31}pt`);
     canvas.style.setProperty("--cal-title-weight", s.title_bold !== false ? "900" : "500");
     canvas.style.setProperty("--cal-title-style", s.title_italic ? "italic" : "normal");

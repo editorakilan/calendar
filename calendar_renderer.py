@@ -801,7 +801,7 @@ def build_calendar_css(settings, for_print=False):
     pic_frame_px = float(settings.get("pic_frame_px", 3))
     pic_radius_px = float(settings.get("pic_radius_px", 8))
     grid_h = float(settings.get("grid_height_cm", 16.6))
-    date_pt = float(settings.get("date_font_pt", 25))
+    date_pt = float(settings.get("date_font_pt", 47.5))
     date6_pt = round(date_pt * 0.84, 1)
     tdate_pt = float(settings.get("tamil_date_pt", 7.5))
     cell_text_pt = float(settings.get("cell_text_pt", 4.4))
@@ -1338,7 +1338,7 @@ def build_calendar_css(settings, for_print=False):
 .pak-t {{ color: #9333EA; font-size: 4pt; }}
 
 .cell-center {{ flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 0 0.04cm; position: relative; }}
-.ev-top-wrap {{ min-height: 0.14cm; flex-shrink: 0; }}
+.ev-top-wrap {{ position: relative; z-index: 3; min-height: 0.14cm; flex-shrink: 0; }}
 .ev-head {{
   font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 1.16);
   font-weight: 800; line-height: 1.28; margin-top: 0.02cm;
@@ -1385,14 +1385,13 @@ def build_calendar_css(settings, for_print=False):
 }}
 
 .center-stage {{
-  flex: 1; position: relative; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 0.04cm; min-height: 0; overflow: visible;
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 0; overflow: visible; pointer-events: none;
 }}
-.center-stage.has-art {{ justify-content: center; gap: 0.04cm; }}
-.center-stage.has-art .big-date {{ line-height: 0.95; flex-shrink: 1; }}
 .art-box {{
-  position: relative;
-  display: flex; flex-wrap: nowrap; align-items: center; justify-content: center;
+  position: absolute; left: 0.04cm; bottom: 0.03cm;
+  display: flex; flex-wrap: nowrap; align-items: flex-end; justify-content: flex-start;
   gap: 0.04cm; max-width: none; flex-shrink: 0;
   z-index: 1; pointer-events: none;
   transform: translate(var(--cal-icon-x, {icon_x}cm), calc(-1 * var(--cal-icon-y, {icon_y}cm)));
@@ -1440,18 +1439,20 @@ def build_calendar_css(settings, for_print=False):
 .big-date {{
   position: relative; z-index: 2;
   font-size: var(--cal-date-pt, {date_pt}pt);
-  font-weight: 900; line-height: 0.90; color: #1E1B6A;
-  letter-spacing: -0.7px; text-align: center;
-  text-shadow: 0 0 3px rgba(255,255,255,0.92);
+  font-weight: 900; line-height: 0.86; color: #1E1B6A;
+  letter-spacing: -1px; text-align: center;
+  text-shadow: 0 0 4px rgba(255,255,255,0.95), 0 0 2px #FFFFFF;
 }}
 .cols-6 .big-date {{ font-size: var(--cal-date6-pt, {date6_pt}pt); letter-spacing: -0.5px; }}
 .big-date.is-red {{ color: #DC2626; }}
 
 .cell-ftr {{
-  display: flex; justify-content: space-between; align-items: center;
+  display: flex; justify-content: space-between; align-items: center; gap: 0.06cm;
   margin-top: 0.02cm; border-top: 0.4pt dashed #E2E8F0; padding-top: 0.02cm;
+  overflow: hidden; min-width: 0;
 }}
 .nak-line {{
+  flex: 1; min-width: 0;
   font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 1.0);
   font-weight: 700; color: #334155;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1462,10 +1463,10 @@ def build_calendar_css(settings, for_print=False):
 .y-s {{ background: #E0F2FE; color: #075985; }}
 .y-m {{ background: #FEE2E2; color: #991B1B; }}
 
-.tdate {{ font-size: var(--cal-tdate-pt, {tdate_pt}pt); font-weight: 900; color: #0F172A; line-height: 1; flex-shrink: 0; }}
+.tdate {{ font-size: var(--cal-tdate-pt, {tdate_pt}pt); font-weight: 900; color: #0F172A; line-height: 1; flex-shrink: 0; white-space: nowrap; }}
 .tdate-first {{
-  background: {th['primary']}; color: #FFFFFF; font-size: calc(var(--cal-tdate-pt, {tdate_pt}pt) * 0.78);
-  padding: 0.015cm 0.06cm; border-radius: 2px;
+  background: {th['primary']}; color: #FFFFFF; font-size: calc(var(--cal-tdate-pt, {tdate_pt}pt) * 0.62);
+  padding: 0.015cm 0.05cm; border-radius: 2px; max-width: 62%; overflow: hidden; text-overflow: ellipsis;
 }}
 
 .almanac-section {{

@@ -69,7 +69,7 @@ DEFAULT_SETTINGS = {
     "crop_version": 0,
     "logo_id": "gopuram",
     "grid_height_cm": 16.6,
-    "date_font_pt": 25,
+    "date_font_pt": 47.5,
     "tamil_date_pt": 7.5,
     "cell_text_pt": 4.4,
     "icon_size_cm": 1.02,
