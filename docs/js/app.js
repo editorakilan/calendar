@@ -78,6 +78,8 @@
     tamil_date_pt: 7.5,
     cell_text_pt: 4.4,
     icon_size_cm: 1.02,
+    icon_pos_x: 0.0,
+    icon_pos_y: 0.0,
     almanac_font_pt: 5.75
   };
 
@@ -92,6 +94,8 @@
     tamil_date_pt: 7.5,
     cell_text_pt: 4.4,
     icon_size_cm: 1.02,
+    icon_pos_x: 0.0,
+    icon_pos_y: 0.0,
     almanac_font_pt: 5.75,
     title_font_pt: 31
   };
@@ -193,6 +197,8 @@
     canvas.style.setProperty("--cal-tdate-pt", `${s.tamil_date_pt || 7.5}pt`);
     canvas.style.setProperty("--cal-cell-pt", `${s.cell_text_pt || 4.4}pt`);
     canvas.style.setProperty("--cal-icon-cm", `${s.icon_size_cm || 1.02}cm`);
+    canvas.style.setProperty("--cal-icon-x", `${s.icon_pos_x != null ? s.icon_pos_x : 0}cm`);
+    canvas.style.setProperty("--cal-icon-y", `${s.icon_pos_y != null ? s.icon_pos_y : 0}cm`);
     canvas.style.setProperty("--cal-alm-pt", `${s.almanac_font_pt || 5.75}pt`);
   }
 
@@ -574,6 +580,8 @@
       ["tdatePtSlider", "valTdatePt", "tamil_date_pt", "pt"],
       ["cellPtSlider", "valCellPt", "cell_text_pt", "pt"],
       ["iconCmSlider", "valIconCm", "icon_size_cm", "cm"],
+      ["iconXSlider", "valIconX", "icon_pos_x", "cm"],
+      ["iconYSlider", "valIconY", "icon_pos_y", "cm"],
       ["almPtSlider", "valAlmPt", "almanac_font_pt", "pt"]
     ];
     for (const [elId, lblId, key, unit] of sliders) {
@@ -1225,6 +1233,8 @@
       ["tdatePtSlider", "valTdatePt", "tamil_date_pt", "pt"],
       ["cellPtSlider", "valCellPt", "cell_text_pt", "pt"],
       ["iconCmSlider", "valIconCm", "icon_size_cm", "cm"],
+      ["iconXSlider", "valIconX", "icon_pos_x", "cm"],
+      ["iconYSlider", "valIconY", "icon_pos_y", "cm"],
       ["almPtSlider", "valAlmPt", "almanac_font_pt", "pt"]
     ];
     for (const [elId, lblId, key, unit] of sliderSpecs) {
@@ -1245,13 +1255,15 @@
       el.oninput = () => applyVal(parseFloat(el.value), false);
       if (numEl && numEl.tagName === "INPUT") {
         numEl.oninput = () => {
+          const mn = parseFloat(numEl.min || "0");
           const v = parseFloat(numEl.value);
-          if (!isNaN(v) && v >= 0) applyVal(v, true);
+          if (!isNaN(v) && v >= mn) applyVal(v, true);
         };
         numEl.onchange = () => {
           const mn = parseFloat(numEl.min || "0");
           const mx = parseFloat(numEl.max || "60");
-          const v = Math.max(mn, Math.min(mx, parseFloat(numEl.value) || LAYOUT_DEFAULTS[key]));
+          const raw = parseFloat(numEl.value);
+          const v = Math.max(mn, Math.min(mx, isNaN(raw) ? LAYOUT_DEFAULTS[key] : raw));
           numEl.value = v;
           applyVal(v, true);
         };

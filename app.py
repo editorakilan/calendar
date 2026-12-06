@@ -73,6 +73,8 @@ DEFAULT_SETTINGS = {
     "tamil_date_pt": 7.5,
     "cell_text_pt": 4.4,
     "icon_size_cm": 1.02,
+    "icon_pos_x": 0.0,
+    "icon_pos_y": 0.0,
     "almanac_font_pt": 5.75,
 }
 
