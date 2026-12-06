@@ -859,6 +859,145 @@ input[type="range"] {
   gap: 8px;
 }
 
+.size-hint-box {
+  background: #0b162c;
+  border: 1px dashed #3b82f6;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #cbd5e1;
+  margin-top: 8px;
+}
+
+.size-hint-box strong {
+  color: #93c5fd;
+}
+
+.dyn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.dyn-item-card {
+  background: #172033;
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  padding: 8px;
+}
+
+.dyn-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.color-pick {
+  width: 34px;
+  height: 28px;
+  padding: 1px;
+  background: #0f172a;
+  border: 1px solid var(--ui-border);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.align-group {
+  display: inline-flex;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.align-btn {
+  background: #0f172a;
+  color: #cbd5e1;
+  border: none;
+  border-right: 1px solid var(--ui-border);
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.align-btn:last-child {
+  border-right: none;
+}
+
+.align-btn.active {
+  background: #7c131d;
+  color: #fef3c7;
+}
+
+.sidebar-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.sidebar-footer button {
+  padding: 7px 6px;
+  font-size: 11.5px;
+}
+
+/* Mobile Support (<= 900px) */
+@media (max-width: 900px) {
+  html, body {
+    height: auto;
+    overflow: auto;
+  }
+  .studio-shell {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  .preview-pane {
+    order: -1;
+    width: 100%;
+    min-height: 52vh;
+  }
+  .preview-toolbar {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .month-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 3px;
+  }
+  .preview-stage-scroll {
+    padding: 10px;
+    max-height: 62vh;
+  }
+  .studio-sidebar {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    border-right: none;
+    border-top: 2px solid #b45309;
+  }
+  .sidebar-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .theme-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .banner-gallery {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .btn-primary, .btn-secondary, .tab-btn, .m-pill {
+    min-height: 36px;
+  }
+}
+
 @media print {
   .no-print, .studio-sidebar, .preview-toolbar, .crop-modal {
     display: none !important;

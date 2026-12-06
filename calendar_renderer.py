@@ -125,15 +125,21 @@ THEMES = {
 }
 
 PAPER_SIZES = {
-    "21x30.5cm": ("21.0cm", "30.5cm", "0.40cm", "20.18cm", "29.66cm"),
-    "a4_portrait": ("21.0cm", "29.7cm", "0.40cm", "20.18cm", "28.86cm"),
-    "a4_landscape": ("29.7cm", "21.0cm", "0.40cm", "28.88cm", "20.16cm"),
+    "21x30.5cm":       ("21.0cm",  "30.5cm",  "0.40cm", "20.18cm", "29.66cm"),
+    "mini_desktop_4x6":("10.2cm",  "15.2cm",  "0.25cm", "9.68cm",  "14.68cm"),
+    "desktop_6x6":     ("15.2cm",  "15.2cm",  "0.30cm", "14.58cm", "14.58cm"),
+    "desktop_6x8":     ("15.2cm",  "20.3cm",  "0.35cm", "14.48cm", "19.58cm"),
+    "landscape_desk":  ("25.4cm",  "11.4cm",  "0.28cm", "24.82cm", "10.82cm"),
+    "landscape_wall":  ("29.2cm",  "21.0cm",  "0.40cm", "28.38cm", "20.18cm"),
+    "magnet_8x575":    ("20.3cm",  "14.6cm",  "0.30cm", "19.68cm", "13.98cm"),
+    "poster_12x18in":  ("30.5cm",  "45.7cm",  "0.50cm", "29.48cm", "44.68cm"),
+    "a4_portrait":     ("21.0cm",  "29.7cm",  "0.40cm", "20.18cm", "28.86cm"),
+    "a4_landscape":    ("29.7cm",  "21.0cm",  "0.40cm", "28.88cm", "20.16cm"),
     "letter_portrait": ("21.59cm", "27.94cm", "0.40cm", "20.75cm", "27.10cm"),
-    "legal_portrait": ("21.59cm", "35.56cm", "0.40cm", "20.75cm", "34.72cm"),
-    "a3_portrait": ("29.7cm", "42.0cm", "0.50cm", "28.66cm", "40.96cm"),
-    "poster_12x18in": ("30.48cm", "45.72cm", "0.50cm", "29.44cm", "44.68cm"),
-    "poster_20x30in": ("50.8cm", "76.2cm", "0.60cm", "49.50cm", "74.90cm"),
-    "square_30cm": ("30.0cm", "30.0cm", "0.45cm", "29.06cm", "29.06cm"),
+    "legal_portrait":  ("21.59cm", "35.56cm", "0.40cm", "20.75cm", "34.72cm"),
+    "a3_portrait":     ("29.7cm",  "42.0cm",  "0.50cm", "28.66cm", "40.96cm"),
+    "poster_20x30in":  ("50.8cm",  "76.2cm",  "0.60cm", "49.50cm", "74.90cm"),
+    "square_30cm":     ("30.0cm",  "30.0cm",  "0.45cm", "29.06cm", "29.06cm"),
 }
 
 _INDIC_FALLBACK = (
@@ -255,17 +261,61 @@ def resolve_banner_src(month_num, settings, inline_b64=False):
     vq = f"?v={ver}" if ver else ""
     return f"/uploads/banners/{chosen}/{p.name}{vq}"
 
-def resolve_logo_html(settings, inline_b64=False):
-    logo_id = settings.get("logo_id", "gopuram")
-    if logo_id == "none":
+def _single_logo_inner(logo_id, inline_b64=False):
+    if not logo_id or logo_id == "none":
         return ""
     if logo_id == "gopuram":
-        return f'<div class="brand-logo-wrap">{SVG_GOPURAM(26)}</div>'
+        return SVG_GOPURAM(28)
     p = BASE_DIR / "uploads" / "logos" / logo_id
     if p.exists():
         src = _img_to_data_uri(p) if inline_b64 else f"/uploads/logos/{logo_id}"
-        return f'<div class="brand-logo-wrap"><img class="brand-logo" src="{src}" alt="Logo"></div>'
-    return f'<div class="brand-logo-wrap">{SVG_GOPURAM(26)}</div>'
+        return f'<img class="placed-logo-img" src="{src}" alt="Logo" draggable="false">'
+    return SVG_GOPURAM(28)
+
+def resolve_placed_logos_html(settings, inline_b64=False):
+    placed = settings.get("placed_logos")
+    if placed is None:
+        lid = settings.get("logo_id", "gopuram")
+        if lid and lid != "none":
+            placed = [{"id": "pl_1", "logo_id": lid, "size_cm": 0.90, "x": 6, "y": 50}]
+        else:
+            placed = []
+    out = []
+    for idx, item in enumerate(placed):
+        lid = item.get("logo_id", "gopuram")
+        inner = _single_logo_inner(lid, inline_b64=inline_b64)
+        if not inner:
+            continue
+        sz = float(item.get("size_cm", 0.90))
+        lx = float(item.get("x", 8))
+        ly = float(item.get("y", 50))
+        is_gop = lid == "gopuram"
+        cls = "banner-placed-logo hand-drag-logo" + (" is-badge" if is_gop else "")
+        out.append(
+            f'<div class="{cls}" data-logo-idx="{idx}" title="Drag to move logo" '
+            f'style="left:{lx}%;top:{ly}%;width:{sz}cm;height:{sz}cm;">{inner}</div>'
+        )
+    return "".join(out)
+
+def resolve_extra_texts_html(settings):
+    extras = settings.get("custom_banner_texts") or []
+    out = []
+    for idx, t in enumerate(extras):
+        txt = (t.get("text") or "").strip()
+        if not txt:
+            continue
+        pt = float(t.get("font_pt", 10))
+        col = t.get("color") or "#5B0A12"
+        fw = "800" if t.get("bold", True) else "500"
+        fs = "italic" if t.get("italic", False) else "normal"
+        al = t.get("align") or "center"
+        tx = float(t.get("x", 50))
+        ty = float(t.get("y", 88))
+        out.append(
+            f'<div class="banner-extra-text hand-drag-extra" data-txt-idx="{idx}" title="Drag to move text" '
+            f'style="left:{tx}%;top:{ty}%;font-size:{pt}pt;color:{html.escape(col)};font-weight:{fw};font-style:{fs};text-align:{html.escape(al)};">{html.escape(txt)}</div>'
+        )
+    return "".join(out)
 
 def build_almanac_panel(m_data, month_memories, inline_b64=False):
     recs = m_data["days"]
@@ -550,7 +600,21 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
     is_latin_title = cal_name.isascii()
     title_ls = "2.5px" if is_latin_title else "0px"
     banner_src = resolve_banner_src(m_num, settings, inline_b64=inline_b64)
-    logo_html = resolve_logo_html(settings, inline_b64=inline_b64)
+    placed_logos_html = resolve_placed_logos_html(settings, inline_b64=inline_b64)
+    extra_texts_html = resolve_extra_texts_html(settings)
+    text_align = settings.get("banner_text_align", "center")
+    t_off_x = float(settings.get("banner_text_x", 0))
+    t_off_y = float(settings.get("banner_text_y", 0))
+    t_color = (settings.get("title_color") or "").strip()
+    sub_color = (settings.get("sub_color") or "").strip()
+    title_col_style = f"color:{html.escape(t_color)};-webkit-text-fill-color:{html.escape(t_color)};background:none;" if t_color else ""
+    sub_col_style = f"color:{html.escape(sub_color)};" if sub_color else ""
+
+    pw, ph, pm, inner_w, inner_h = PAPER_SIZES.get(settings.get("paper_size", "21x30.5cm"), PAPER_SIZES["21x30.5cm"])
+    iw_cm = float(inner_w.replace("cm", ""))
+    ih_cm = float(inner_h.replace("cm", ""))
+    is_landscape = iw_cm > ih_cm * 1.08
+    page_cls = "month-page is-landscape" if is_landscape else "month-page"
 
     portrait_html = ""
     if banner_src:
@@ -572,73 +636,78 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
         """
 
     return f"""
-    <section class="month-page" data-month="{m_num}">
-      <header class="wall-top-banner">
-        <div class="banner-hero">
-          <div class="hero-left">
-            <div class="akvp-header-row">
-              {logo_html}
-              <div class="akvp-ornament">
-                <span class="orn-line"></span>
-                <span class="akvp-title" style="letter-spacing:{title_ls};">{html.escape(cal_name)}</span>
-                <span class="orn-line"></span>
+    <section class="{page_cls}" data-month="{m_num}">
+      <div class="month-scaler">
+        <header class="wall-top-banner">
+          <div class="banner-hero">
+            {placed_logos_html}
+            <div class="hero-left hero-align-{html.escape(text_align)} hand-drag-block" style="transform:translate({t_off_x}%, {t_off_y}%);" title="Drag to move title block">
+              <div class="akvp-header-row">
+                <div class="akvp-ornament">
+                  <span class="orn-line"></span>
+                  <span class="akvp-title" style="letter-spacing:{title_ls};{title_col_style}">{html.escape(cal_name)}</span>
+                  <span class="orn-line"></span>
+                </div>
+                <div class="brand-year-badge">{year}</div>
               </div>
-              <div class="brand-year-badge">{year}</div>
+              {f'<div class="brand-en" style="{sub_col_style}">{html.escape(cal_sub)}</div>' if cal_sub else ''}
+              <div class="hero-tamil-sub" style="{sub_col_style}">
+                {hero_sub_line}
+              </div>
             </div>
-            {f'<div class="brand-en">{html.escape(cal_sub)}</div>' if cal_sub else ''}
-            <div class="hero-tamil-sub">
-              {hero_sub_line}
+            {extra_texts_html}
+            {portrait_html}
+          </div>
+
+          <div class="month-meta-bar">
+            <div class="mm-left">
+              <span class="mm-en">{m_data['en_name']}</span>
+              <span class="mm-dot">•</span>
+              <span class="mm-ta">{m_data['ta_name']} {year}</span>
+            </div>
+            <div class="mm-center">
+              <div class="mm-tspan">{m_data['tamil_span']} <span class="mm-tspan-en">({m_data['tamil_span_en']})</span></div>
+              <div class="mm-ruthu">{m_data['ruthu']}</div>
+            </div>
+            <div class="mm-right">
+              <div class="mm-sun-title">{SVG_SUN(9)}<span>சூரிய உதயம் / அஸ்தமனம் ({html.escape(loc_name)})</span></div>
+              <div class="mm-sun-val">{sun_str}</div>
             </div>
           </div>
-          {portrait_html}
+        </header>
+
+        <div class="cal-main-body">
+          <div class="grid-section">
+            <table class="{grid_cls}">
+              <tbody>
+                {''.join(rows_html)}
+              </tbody>
+            </table>
+          </div>
+
+          <section class="almanac-section">
+            {build_almanac_panel(m_data, month_memories, inline_b64=inline_b64)}
+          </section>
         </div>
 
-        <div class="month-meta-bar">
-          <div class="mm-left">
-            <span class="mm-en">{m_data['en_name']}</span>
-            <span class="mm-dot">•</span>
-            <span class="mm-ta">{m_data['ta_name']} {year}</span>
+        <footer class="bottom-strip">
+          <div class="timings-row">
+            {''.join(timing_cols)}
           </div>
-          <div class="mm-center">
-            <div class="mm-tspan">{m_data['tamil_span']} <span class="mm-tspan-en">({m_data['tamil_span_en']})</span></div>
-            <div class="mm-ruthu">{m_data['ruthu']}</div>
+          <div class="legend-bar">
+            <span><b>குறியீடுகள்:</b></span>
+            <span class="lg-item">{SVG_AMAVASAI(8)} அமாவாசை</span>
+            <span class="lg-item">{SVG_POURNAMI(8)} பௌர்ணமி</span>
+            <span class="lg-item">{SVG_PANDAL_VALAR(9)} வளர்பிறை முகூர்த்தம்</span>
+            <span class="lg-item">{SVG_PANDAL_THEI(9)} தேய்பிறை முகூர்த்தம்</span>
+            <span class="lg-item">{SVG_VAASTU(8)} வாஸ்து நாள்</span>
+            <span class="lg-item"><span class="kari-chip">கரி</span> கரிநாள்</span>
+            <span class="lg-item">{SVG_CAKE(8)} பிறந்தநாள் / நினைவு</span>
+            <span><b class="pak-v">▲</b> வளர்பிறை / <b class="pak-t">▼</b> தேய்பிறை</span>
+            <span><b>அமி/சித்/மர:</b> அமிர்த/சித்த/மரண யோகம் (திருக்கணித பஞ்சாங்கம்)</span>
           </div>
-          <div class="mm-right">
-            <div class="mm-sun-title">{SVG_SUN(9)}<span>சூரிய உதயம் / அஸ்தமனம் ({html.escape(loc_name)})</span></div>
-            <div class="mm-sun-val">{sun_str}</div>
-          </div>
-        </div>
-      </header>
-
-      <div class="grid-section">
-        <table class="{grid_cls}">
-          <tbody>
-            {''.join(rows_html)}
-          </tbody>
-        </table>
+        </footer>
       </div>
-
-      <section class="almanac-section">
-        {build_almanac_panel(m_data, month_memories, inline_b64=inline_b64)}
-      </section>
-
-      <footer class="bottom-strip">
-        <div class="timings-row">
-          {''.join(timing_cols)}
-        </div>
-        <div class="legend-bar">
-          <span><b>குறியீடுகள்:</b></span>
-          <span class="lg-item">{SVG_AMAVASAI(8)} அமாவாசை</span>
-          <span class="lg-item">{SVG_POURNAMI(8)} பௌர்ணமி</span>
-          <span class="lg-item">{SVG_PANDAL_VALAR(9)} வளர்பிறை முகூர்த்தம்</span>
-          <span class="lg-item">{SVG_PANDAL_THEI(9)} தேய்பிறை முகூர்த்தம்</span>
-          <span class="lg-item">{SVG_VAASTU(8)} வாஸ்து நாள்</span>
-          <span class="lg-item"><span class="kari-chip">கரி</span> கரிநாள்</span>
-          <span class="lg-item">{SVG_CAKE(8)} பிறந்தநாள் / நினைவு</span>
-          <span><b class="pak-v">▲</b> வளர்பிறை / <b class="pak-t">▼</b> தேய்பிறை</span>
-          <span><b>அமி/சித்/மர:</b> அமிர்த/சித்த/மரண யோகம் (திருக்கணித பஞ்சாங்கம்)</span>
-        </div>
-      </footer>
     </section>
     """
 
@@ -660,8 +729,27 @@ def build_calendar_css(settings, for_print=False):
     icon6_cm = round(icon_cm * 0.82, 2)
     almanac_pt = float(settings.get("almanac_font_pt", 5.75))
 
-    page_rule = f"@page {{ size: {pw} {ph}; margin: {pm}; }}" if for_print else "@page { size: 21.0cm 30.5cm; margin: 0.40cm; }"
+    page_rule = f"@page {{ size: {pw} {ph}; margin: {pm}; }}" if for_print else f"@page {{ size: {pw} {ph}; margin: {pm}; }}"
     font_base = "file:///C:/Windows/Fonts" if for_print else "/fonts"
+    iw_cm = float(inner_w.replace("cm", ""))
+    ih_cm = float(inner_h.replace("cm", ""))
+    is_landscape = iw_cm > ih_cm * 1.08
+    if is_landscape:
+        scale = min(iw_cm / 32.0, ih_cm / 22.4)
+    else:
+        scale = min(iw_cm / 20.18, ih_cm / 29.66)
+    design_w = iw_cm / scale
+    design_h = ih_cm / scale
+
+    bg_mode = settings.get("banner_bg_mode", "theme")
+    c1 = settings.get("banner_color_1") or "#FFFDF8"
+    c2 = settings.get("banner_color_2") or "#EED5A3"
+    if bg_mode == "solid":
+        banner_bg_css = c1
+    elif bg_mode == "gradient":
+        banner_bg_css = f"linear-gradient(135deg, {c1} 0%, {c2} 100%)"
+    else:
+        banner_bg_css = th["banner_bg"]
 
     return f"""
 @font-face {{
@@ -693,28 +781,72 @@ def build_calendar_css(settings, for_print=False):
 .month-page {{
   width: var(--cal-page-w, {inner_w});
   height: var(--cal-page-h, {inner_h});
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   page-break-after: always;
   break-after: page;
   overflow: hidden;
-  border: 1.4pt solid {th['primary']};
-  border-radius: 3px;
   background: #FFFFFF;
-  font-family: 'Nirmala UI', 'Latha', 'Noto Sans Tamil', 'Segoe UI', sans-serif;
-  color: #1A1A1A;
   margin: 0 auto;
 }}
 .month-page:last-child {{
   page-break-after: auto;
   break-after: auto;
 }}
+.month-scaler {{
+  width: {design_w:.3f}cm;
+  height: {design_h:.3f}cm;
+  transform: scale({scale:.4f});
+  transform-origin: top left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 1.4pt solid {th['primary']};
+  border-radius: 3px;
+  background: #FFFFFF;
+  font-family: 'Nirmala UI', 'Latha', 'Noto Sans Tamil', 'Segoe UI', sans-serif;
+  color: #1A1A1A;
+}}
+.cal-main-body {{
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}}
+.is-landscape .cal-main-body {{
+  flex-direction: row;
+  gap: 0.14cm;
+  padding: 0.08cm 0.14cm 0.06cm 0.14cm;
+}}
+.is-landscape .grid-section {{
+  flex: 1.72;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}}
+.is-landscape .big-date {{
+  font-size: calc(var(--cal-date-pt, {date_pt}pt) * 0.82);
+}}
+.is-landscape .cols-6 .big-date {{
+  font-size: calc(var(--cal-date6-pt, {date6_pt}pt) * 0.82);
+}}
+.is-landscape .tithi-time {{
+  line-height: 1.02;
+}}
+.is-landscape .almanac-section {{
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.08cm;
+  padding: 0 !important;
+}}
+.is-landscape .alm-col:last-child {{
+  grid-column: span 2;
+}}
 
 .wall-top-banner {{
   display: flex;
   flex-direction: column;
-  background: {th['banner_bg']};
+  background: {banner_bg_css};
   border-bottom: 1.6pt solid {th['accent']};
 }}
 .banner-hero {{
@@ -736,6 +868,55 @@ def build_calendar_css(settings, for_print=False):
   text-align: center;
   z-index: 2;
   min-width: 0;
+  cursor: grab;
+  user-select: none;
+}}
+.hero-left.hero-align-left {{
+  align-items: flex-start;
+  text-align: left;
+}}
+.hero-left.hero-align-left .akvp-header-row {{
+  justify-content: flex-start;
+}}
+.hero-left.hero-align-right {{
+  align-items: flex-end;
+  text-align: right;
+}}
+.hero-left.hero-align-right .akvp-header-row {{
+  justify-content: flex-end;
+}}
+.banner-placed-logo {{
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}}
+.banner-placed-logo.is-badge {{
+  background: {th['primary']};
+  border-radius: 5px;
+  padding: 0.07cm;
+  border: 1pt solid {th['accent_bright']};
+}}
+.placed-logo-img {{
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}}
+.banner-extra-text {{
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  white-space: nowrap;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  line-height: 1.15;
 }}
 .akvp-header-row {{
   display: flex;
@@ -924,6 +1105,7 @@ def build_calendar_css(settings, for_print=False):
 
 .grid-section {{
   height: var(--cal-grid-h, {grid_h}cm);
+  flex: 0 0 auto;
   padding: 0.09cm 0.14cm 0.07cm 0.14cm;
   overflow: hidden;
 }}

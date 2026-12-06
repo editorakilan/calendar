@@ -36,6 +36,16 @@ DEFAULT_SETTINGS = {
     "title_bold": True,
     "title_italic": False,
     "location": {"name": "சென்னை", "lat": 13.0827, "lon": 80.2707, "tz_offset_min": 330},
+    "banner_text_align": "center",
+    "banner_text_x": 0,
+    "banner_text_y": 0,
+    "banner_bg_mode": "theme",
+    "banner_color_1": "#FFFDF8",
+    "banner_color_2": "#EED5A3",
+    "title_color": "",
+    "sub_color": "",
+    "placed_logos": [{"id": "pl_1", "logo_id": "gopuram", "size_cm": 0.90, "x": 6, "y": 50}],
+    "custom_banner_texts": [],
     "theme": "maroon_gold",
     "paper_size": "21x30.5cm",
     "banner_mode": "color_sketch",
@@ -343,21 +353,11 @@ def _find_chrome_bin():
             return str(cand)
     return None
 
-@app.route("/api/export-pdf", methods=["POST"])
-def api_export_pdf():
-    payload = request.get_json(force=True)
-    settings = payload.get("settings") or load_settings()
-    memories = payload.get("memories")
-    if memories is None:
-        memories = load_memories()
-    save_settings(settings)
-    save_memories(memories)
-
+def _build_pdf_for_months(settings, memories, months_filter=None):
     year = max(1900, min(2100, int(settings.get("year", 2027))))
     settings["year"] = year
     year_data = compute_year_panchangam(year, loc=settings.get("location"))
-
-    full_html = render_full_document(year_data, settings, memories, months_filter=None, for_print=True)
+    full_html = render_full_document(year_data, settings, memories, months_filter=months_filter, for_print=True)
     job_id = uuid.uuid4().hex[:8]
     html_p = EXPORTS_DIR / f"cal_{year}_{job_id}.html"
     pdf_p = EXPORTS_DIR / f"AKVP_Tamil_Calendar_{year}_{job_id}.pdf"
@@ -365,7 +365,7 @@ def api_export_pdf():
 
     chrome_exe = _find_chrome_bin()
     if not chrome_exe:
-        return jsonify({"error": "Headless Chrome/Chromium binary not found on server; please use Print Preview -> Save as PDF in your browser."}), 501
+        return None, None, year
     prof_dir = BASE_DIR / "cache" / "chrome_pdf_prof"
     prof_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
@@ -379,9 +379,63 @@ def api_export_pdf():
         html_p.as_uri(),
     ]
     subprocess.run(cmd, check=True, timeout=60)
+    return pdf_p, html_p, year
+
+@app.route("/api/export-pdf", methods=["POST"])
+def api_export_pdf():
+    payload = request.get_json(force=True)
+    settings = payload.get("settings") or load_settings()
+    memories = payload.get("memories")
+    if memories is None:
+        memories = load_memories()
+    save_settings(settings)
+    save_memories(memories)
+
+    pdf_p, html_p, year = _build_pdf_for_months(settings, memories, months_filter=None)
+    if not pdf_p:
+        return jsonify({"error": "Headless Chrome/Chromium binary not found on server; please use Print Preview -> Save as PDF in your browser."}), 501
     cal_name = (settings.get("calendar_name") or "AKVP").replace(" ", "_")
     dl_name = f"{cal_name}_Tamil_Calendar_{year}.pdf"
     return send_file(pdf_p, as_attachment=True, download_name=dl_name, mimetype="application/pdf")
+
+@app.route("/api/export-jpeg", methods=["POST"])
+def api_export_jpeg():
+    import zipfile
+    import pypdfium2
+    payload = request.get_json(force=True)
+    settings = payload.get("settings") or load_settings()
+    memories = payload.get("memories")
+    if memories is None:
+        memories = load_memories()
+    save_settings(settings)
+    save_memories(memories)
+
+    month_param = payload.get("month")
+    m_filter = [int(month_param)] if (month_param and month_param != "all") else None
+    pdf_p, html_p, year = _build_pdf_for_months(settings, memories, months_filter=m_filter)
+    if not pdf_p:
+        return jsonify({"error": "Chrome binary not found for high-res JPEG render"}), 501
+
+    month_names = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+    cal_name = (settings.get("calendar_name") or "AKVP").replace(" ", "_")
+    doc = pypdfium2.PdfDocument(str(pdf_p))
+    try:
+        if m_filter and len(doc) == 1:
+            m_idx = m_filter[0]
+            jpg_p = EXPORTS_DIR / f"{cal_name}_{year}_{m_idx:02d}_{month_names[m_idx-1]}.jpg"
+            doc[0].render(scale=3.5).to_pil().convert("RGB").save(jpg_p, "JPEG", quality=96, subsampling=0)
+            return send_file(jpg_p, as_attachment=True, download_name=jpg_p.name, mimetype="image/jpeg")
+
+        zip_p = EXPORTS_DIR / f"{cal_name}_Tamil_Calendar_{year}_JPEGs.zip"
+        with zipfile.ZipFile(zip_p, "w", compression=zipfile.ZIP_STORED) as zf:
+            for idx in range(len(doc)):
+                jpg_bytes_path = EXPORTS_DIR / f"_tmp_{year}_{idx+1:02d}.jpg"
+                doc[idx].render(scale=3.5).to_pil().convert("RGB").save(jpg_bytes_path, "JPEG", quality=96, subsampling=0)
+                zf.write(jpg_bytes_path, arcname=f"{idx+1:02d}_{month_names[idx]}_{year}.jpg")
+                jpg_bytes_path.unlink(missing_ok=True)
+        return send_file(zip_p, as_attachment=True, download_name=zip_p.name, mimetype="application/zip")
+    finally:
+        doc.close()
 
 if __name__ == "__main__":
     # Pre-warm 2027 cache

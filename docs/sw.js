@@ -1,4 +1,4 @@
-const CACHE_NAME = "akvp-calendar-v2";
+const CACHE_NAME = "akvp-calendar-v3";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ const PRECACHE_URLS = [
   "./js/effects.js",
   "./js/storage.js",
   "./js/renderer.js",
+  "./js/jpeg_export.js",
   "./js/app.js",
   "./assets/ganesha.png",
   "./assets/krishna.png",

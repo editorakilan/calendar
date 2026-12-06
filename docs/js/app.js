@@ -44,6 +44,16 @@
     title_bold: true,
     title_italic: false,
     location: { name: "சென்னை", lat: 13.0827, lon: 80.2707, tz_offset_min: 330 },
+    banner_text_align: "center",
+    banner_text_x: 0,
+    banner_text_y: 0,
+    banner_bg_mode: "theme",
+    banner_color_1: "#FFFDF8",
+    banner_color_2: "#EED5A3",
+    title_color: "",
+    sub_color: "",
+    placed_logos: [{ id: "pl_1", logo_id: "gopuram", size_cm: 0.90, x: 6, y: 50 }],
+    custom_banner_texts: [],
     theme: "maroon_gold",
     paper_size: "21x30.5cm",
     banner_mode: "color_sketch",
@@ -260,15 +270,170 @@
     const fSel = document.getElementById("titleFontSelect");
     fSel.innerHTML = Object.keys(AKVP_Renderer.FONT_CSS_MAP).map((f) => `<option value="${f}">${f}</option>`).join("");
     fSel.value = state.settings.title_font || "Castellar";
+    renderPlacedLogosList();
+  }
 
-    const logos = [
-      { id: "gopuram", label: "Temple Gopuram (Default)" },
-      { id: "none", label: "No Logo" },
+  function getAvailableLogoChoices() {
+    return [
+      { id: "gopuram", label: "Temple Gopuram" },
       ...(state.assetsStore.customLogos || []).map((l) => ({ id: l.id, label: l.label }))
     ];
-    const lSel = document.getElementById("logoSelect");
-    lSel.innerHTML = logos.map((l) => `<option value="${l.id}">${escHtml(l.label)}</option>`).join("");
-    lSel.value = state.settings.logo_id || "gopuram";
+  }
+
+  const LOGO_ALIGN_PRESETS = {
+    "":          null,
+    top_left:    { x: 7,  y: 18 },
+    top_center:  { x: 50, y: 15 },
+    top_right:   { x: 70, y: 18 },
+    mid_left:    { x: 7,  y: 50 },
+    center:      { x: 50, y: 50 },
+    mid_right:   { x: 70, y: 50 },
+    bot_left:    { x: 7,  y: 82 },
+    bot_right:   { x: 70, y: 82 }
+  };
+
+  function renderPlacedLogosList() {
+    const list = document.getElementById("placedLogosList");
+    if (!list) return;
+    if (!Array.isArray(state.settings.placed_logos)) state.settings.placed_logos = [];
+    const placed = state.settings.placed_logos;
+    if (!placed.length) {
+      list.innerHTML = `<p class="help-txt" style="margin:4px 0 0;">No logos on banner yet. Click "+ Add Logo on Banner" above.</p>`;
+      return;
+    }
+    const choices = getAvailableLogoChoices();
+    list.innerHTML = "";
+    placed.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = "dyn-item-card";
+      const opts = choices.map((c) => `<option value="${escHtml(c.id)}" ${c.id === item.logo_id ? "selected" : ""}>${escHtml(c.label)}</option>`).join("");
+      card.innerHTML = `
+        <div class="dyn-row" style="margin-top:0;">
+          <select class="ctrl-input pl-src" style="flex:1.2;">${opts}</select>
+          <select class="ctrl-input pl-align" style="flex:1;">
+            <option value="">Align Preset...</option>
+            <option value="top_left">Top Left</option>
+            <option value="top_center">Top Center</option>
+            <option value="top_right">Top Right</option>
+            <option value="mid_left">Mid Left</option>
+            <option value="center">Center</option>
+            <option value="mid_right">Mid Right</option>
+            <option value="bot_left">Bottom Left</option>
+            <option value="bot_right">Bottom Right</option>
+          </select>
+          <button type="button" class="icon-btn del pl-del">✕</button>
+        </div>
+        <div class="dyn-row">
+          <span style="font-size:10.5px;color:#cbd5e1;">Size</span>
+          <input type="range" class="pl-sz" min="0.4" max="3.5" step="0.05" value="${item.size_cm ?? 0.9}" style="flex:1;">
+          <span style="font-size:10.5px;color:#cbd5e1;">X</span>
+          <input type="number" class="ctrl-input pl-x" min="0" max="100" value="${Math.round(item.x ?? 8)}" style="width:52px;padding:3px 4px;">
+          <span style="font-size:10.5px;color:#cbd5e1;">Y</span>
+          <input type="number" class="ctrl-input pl-y" min="0" max="100" value="${Math.round(item.y ?? 50)}" style="width:52px;padding:3px 4px;">
+        </div>`;
+      card.querySelector(".pl-src").onchange = (e) => { item.logo_id = e.target.value; scheduleRender(20); };
+      card.querySelector(".pl-align").onchange = (e) => {
+        const pt = LOGO_ALIGN_PRESETS[e.target.value];
+        if (pt) {
+          item.x = pt.x; item.y = pt.y;
+          card.querySelector(".pl-x").value = pt.x;
+          card.querySelector(".pl-y").value = pt.y;
+          scheduleRender(20);
+        }
+      };
+      card.querySelector(".pl-sz").oninput = (e) => {
+        item.size_cm = parseFloat(e.target.value);
+        const el = document.querySelector(`.banner-placed-logo[data-logo-idx="${idx}"]`);
+        if (el) { el.style.width = `${item.size_cm}cm`; el.style.height = `${item.size_cm}cm`; }
+        persistAll();
+      };
+      card.querySelector(".pl-x").onchange = (e) => { item.x = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)); scheduleRender(20); };
+      card.querySelector(".pl-y").onchange = (e) => { item.y = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)); scheduleRender(20); };
+      card.querySelector(".pl-del").onclick = () => {
+        state.settings.placed_logos.splice(idx, 1);
+        renderPlacedLogosList(); scheduleRender(20);
+      };
+      list.appendChild(card);
+    });
+  }
+
+  function renderExtraTextsList() {
+    const list = document.getElementById("extraTextsList");
+    if (!list) return;
+    if (!Array.isArray(state.settings.custom_banner_texts)) state.settings.custom_banner_texts = [];
+    const extras = state.settings.custom_banner_texts;
+    if (!extras.length) {
+      list.innerHTML = `<p class="help-txt" style="margin:4px 0 0;">Add custom shop names, temple mottos, phone numbers, or greetings anywhere on the banner.</p>`;
+      return;
+    }
+    list.innerHTML = "";
+    extras.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = "dyn-item-card";
+      card.innerHTML = `
+        <div class="dyn-row" style="margin-top:0;">
+          <input type="text" class="ctrl-input tx-val" value="${escHtml(item.text || "")}" placeholder="Custom text (any language)..." style="flex:1;">
+          <button type="button" class="icon-btn del tx-del">✕</button>
+        </div>
+        <div class="dyn-row">
+          <button type="button" class="style-btn tx-b ${item.bold !== false ? "active" : ""}"><b>B</b></button>
+          <button type="button" class="style-btn tx-i ${item.italic ? "active" : ""}"><i>I</i></button>
+          <input type="color" class="color-pick tx-col" value="${item.color || "#5B0A12"}">
+          <span style="font-size:10.5px;color:#cbd5e1;">Pt</span>
+          <input type="number" class="ctrl-input tx-pt" min="6" max="42" value="${item.font_pt || 10}" style="width:50px;padding:3px 4px;">
+          <span style="font-size:10.5px;color:#cbd5e1;">X</span>
+          <input type="number" class="ctrl-input tx-x" min="0" max="100" value="${Math.round(item.x ?? 50)}" style="width:48px;padding:3px 4px;">
+          <span style="font-size:10.5px;color:#cbd5e1;">Y</span>
+          <input type="number" class="ctrl-input tx-y" min="0" max="100" value="${Math.round(item.y ?? 88)}" style="width:48px;padding:3px 4px;">
+        </div>`;
+      card.querySelector(".tx-val").oninput = (e) => { item.text = e.target.value; scheduleRender(100); };
+      card.querySelector(".tx-b").onclick = (e) => { item.bold = (item.bold === false); e.currentTarget.classList.toggle("active", item.bold); scheduleRender(20); };
+      card.querySelector(".tx-i").onclick = (e) => { item.italic = !item.italic; e.currentTarget.classList.toggle("active", item.italic); scheduleRender(20); };
+      card.querySelector(".tx-col").oninput = (e) => { item.color = e.target.value; scheduleRender(40); };
+      card.querySelector(".tx-pt").onchange = (e) => { item.font_pt = Math.max(6, Math.min(48, parseFloat(e.target.value) || 10)); scheduleRender(20); };
+      card.querySelector(".tx-x").onchange = (e) => { item.x = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)); scheduleRender(20); };
+      card.querySelector(".tx-y").onchange = (e) => { item.y = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)); scheduleRender(20); };
+      card.querySelector(".tx-del").onclick = () => {
+        state.settings.custom_banner_texts.splice(idx, 1);
+        renderExtraTextsList(); scheduleRender(20);
+      };
+      list.appendChild(card);
+    });
+  }
+
+  function renderPicSizeHint() {
+    const box = document.getElementById("picSizeHint");
+    if (!box) return;
+    const s = state.settings;
+    const bh = parseFloat(s.banner_height_cm || 3.7);
+    const pw = parseFloat(s.banner_pic_width_cm || 4.15);
+    const ph = Math.max(1.2, bh - 0.28);
+    const ps = AKVP_Renderer.PAPER_SIZES[s.paper_size] || AKVP_Renderer.PAPER_SIZES["21x30.5cm"];
+    const iw = parseFloat(ps[3]), ih = parseFloat(ps[4]);
+    const isLand = iw > ih * 1.08;
+    const paperScale = isLand ? Math.min(iw / 32.0, ih / 22.4) : Math.min(iw / 20.18, ih / 29.66);
+    const physPicW = (pw * paperScale).toFixed(2);
+    const physPicH = (ph * paperScale).toFixed(2);
+    const pxW = Math.round((pw * paperScale / 2.54) * 300);
+    const pxH = Math.round((ph * paperScale / 2.54) * 300);
+    const banW = Math.round((iw / 2.54) * 300);
+    const banH = Math.round(((bh * paperScale) / 2.54) * 300);
+    box.innerHTML = `<strong>Banner &amp; Pic Size Guide (at 300 DPI print):</strong><br>` +
+      `• Portrait Frame: <b>${physPicW} × ${physPicH} cm</b> (${(physPicW/2.54).toFixed(2)} × ${(physPicH/2.54).toFixed(2)} in)<br>` +
+      `• Recommended Pic Upload: <b>≥ ${Math.max(540, pxW)} × ${Math.max(460, pxH)} px</b> (Ratio ${(pw/ph).toFixed(2)}:1)<br>` +
+      `• Full Banner Strip: <b>${banW} × ${banH} px</b>`;
+  }
+
+  function autoFitZoom() {
+    const scroller = document.querySelector(".preview-stage-scroll");
+    const pageEl = document.querySelector(".month-page");
+    if (!scroller || !pageEl) return;
+    const availW = Math.max(240, scroller.clientWidth - 28);
+    const pageW = pageEl.offsetWidth || 760;
+    let pct = Math.floor((availW / pageW) * 100);
+    pct = Math.max(25, Math.min(115, Math.round(pct / 5) * 5));
+    document.getElementById("zoomSlider").value = pct;
+    applyZoom(pct);
   }
 
   function syncControlsFromSettings() {
@@ -283,7 +448,22 @@
     document.getElementById("titleItalicBtn").classList.toggle("active", Boolean(s.title_italic));
     document.getElementById("bannerModeSelect").value = s.banner_mode || "color_sketch";
     document.getElementById("bannerFrameSelect").value = s.banner_frame || "matted";
-    document.getElementById("logoSelect").value = s.logo_id || "gopuram";
+
+    document.querySelectorAll(".banner-align-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.align === (s.banner_text_align || "center"));
+    });
+    document.getElementById("txtOffXSlider").value = s.banner_text_x || 0;
+    document.getElementById("valTxtOffX").textContent = `${s.banner_text_x || 0}%`;
+    document.getElementById("txtOffYSlider").value = s.banner_text_y || 0;
+    document.getElementById("valTxtOffY").textContent = `${s.banner_text_y || 0}%`;
+    document.getElementById("bannerBgModeSelect").value = s.banner_bg_mode || "theme";
+    document.getElementById("bannerColor1").value = s.banner_color_1 || "#FFFDF8";
+    document.getElementById("bannerColor2").value = s.banner_color_2 || "#EED5A3";
+    document.getElementById("titleColorPick").value = s.title_color || "#7C131D";
+    document.getElementById("subColorPick").value = s.sub_color || "#5B0A12";
+    renderExtraTextsList();
+    renderPlacedLogosList();
+    renderPicSizeHint();
 
     const loc = s.location || DEFAULT_SETTINGS.location;
     document.getElementById("locNameInput").value = loc.name || "சென்னை";
@@ -424,6 +604,7 @@
         persistAll();
         renderMemoriesList();
         renderPreview();
+    setTimeout(autoFitZoom, 60);
       };
 
       actions.append(editBtn, delBtn);
@@ -472,6 +653,7 @@
     renderBannerGallery();
     syncBannerPosSliders();
     renderPreview();
+    setTimeout(autoFitZoom, 60);
   }
 
   function applyZoom(pct) {
@@ -616,6 +798,7 @@
           persistAll();
           renderBannerGallery();
           renderPreview();
+    setTimeout(autoFitZoom, 60);
         } else if (cropCtx.mode === "mem_new") {
           const eff = document.getElementById("cropMemEffectSelect").value;
           const outUrl = await AKVP_Effects.processMemoryPortrait(cropCtx.rawDataUrl, cropCtx.box, eff);
@@ -638,6 +821,7 @@
           renderMemPicSelector();
           renderMemoriesList();
           renderPreview();
+    setTimeout(autoFitZoom, 60);
         }
         closeModal();
       } finally {
@@ -679,7 +863,14 @@
     document.getElementById("yearInput").onchange = (e) => setYear(e.target.value);
     document.querySelectorAll(".year-preset").forEach((btn) => { btn.onclick = () => setYear(btn.dataset.year); });
 
-    document.getElementById("paperSizeSelect").onchange = (e) => { state.settings.paper_size = e.target.value; scheduleRender(20); };
+    document.getElementById("paperSizeSelect").onchange = (e) => {
+      state.settings.paper_size = e.target.value;
+      renderPicSizeHint();
+      renderPreview();
+      autoFitZoom();
+      persistAll();
+    };
+    document.getElementById("zoomFitBtn").onclick = autoFitZoom;
     document.getElementById("calNameInput").oninput = (e) => { state.settings.calendar_name = e.target.value; scheduleRender(140); };
     document.getElementById("calSubInput").oninput = (e) => { state.settings.calendar_subtitle = e.target.value; scheduleRender(140); };
     document.getElementById("tamilSubInput").oninput = (e) => { state.settings.tamil_sub_custom = e.target.value; scheduleRender(140); };
@@ -698,6 +889,81 @@
       state.settings.title_italic = !state.settings.title_italic;
       document.getElementById("titleItalicBtn").classList.toggle("active", Boolean(state.settings.title_italic));
       applyLiveCssVars(); persistAll();
+    };
+
+    document.querySelectorAll(".banner-align-btn").forEach((btn) => {
+      btn.onclick = () => {
+        state.settings.banner_text_align = btn.dataset.align;
+        document.querySelectorAll(".banner-align-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        scheduleRender(20);
+      };
+    });
+    document.getElementById("txtOffXSlider").oninput = (e) => {
+      const v = parseInt(e.target.value, 10);
+      state.settings.banner_text_x = v;
+      document.getElementById("valTxtOffX").textContent = `${v}%`;
+      const hl = document.querySelector(".hero-left");
+      if (hl) hl.style.transform = `translate(${v}%, ${state.settings.banner_text_y || 0}%)`;
+      persistAll();
+    };
+    document.getElementById("txtOffYSlider").oninput = (e) => {
+      const v = parseInt(e.target.value, 10);
+      state.settings.banner_text_y = v;
+      document.getElementById("valTxtOffY").textContent = `${v}%`;
+      const hl = document.querySelector(".hero-left");
+      if (hl) hl.style.transform = `translate(${state.settings.banner_text_x || 0}%, ${v}%)`;
+      persistAll();
+    };
+    document.getElementById("bannerBgModeSelect").onchange = (e) => { state.settings.banner_bg_mode = e.target.value; scheduleRender(20); };
+    document.getElementById("bannerColor1").oninput = (e) => {
+      state.settings.banner_color_1 = e.target.value;
+      if (state.settings.banner_bg_mode === "theme") {
+        state.settings.banner_bg_mode = "solid";
+        document.getElementById("bannerBgModeSelect").value = "solid";
+      }
+      scheduleRender(40);
+    };
+    document.getElementById("bannerColor2").oninput = (e) => {
+      state.settings.banner_color_2 = e.target.value;
+      if (state.settings.banner_bg_mode !== "gradient") {
+        state.settings.banner_bg_mode = "gradient";
+        document.getElementById("bannerBgModeSelect").value = "gradient";
+      }
+      scheduleRender(40);
+    };
+    document.getElementById("titleColorPick").oninput = (e) => { state.settings.title_color = e.target.value; scheduleRender(40); };
+    document.getElementById("subColorPick").oninput = (e) => { state.settings.sub_color = e.target.value; scheduleRender(40); };
+    document.getElementById("resetBannerColorsBtn").onclick = () => {
+      state.settings.banner_bg_mode = "theme";
+      state.settings.title_color = "";
+      state.settings.sub_color = "";
+      document.getElementById("bannerBgModeSelect").value = "theme";
+      scheduleRender(20);
+    };
+
+    document.getElementById("addBannerTextBtn").onclick = () => {
+      if (!Array.isArray(state.settings.custom_banner_texts)) state.settings.custom_banner_texts = [];
+      state.settings.custom_banner_texts.push({
+        id: "txt_" + Date.now().toString(36),
+        text: "Custom Text / Motto",
+        font_pt: 10, color: "#5B0A12", bold: true, italic: false, align: "center", x: 50, y: 15
+      });
+      renderExtraTextsList(); scheduleRender(20);
+    };
+
+    document.getElementById("addPlacedLogoBtn").onclick = () => {
+      if (!Array.isArray(state.settings.placed_logos)) state.settings.placed_logos = [];
+      const choices = getAvailableLogoChoices();
+      const firstId = choices[0] ? choices[0].id : "gopuram";
+      const offsetCount = state.settings.placed_logos.length;
+      state.settings.placed_logos.push({
+        id: "pl_" + Date.now().toString(36),
+        logo_id: firstId,
+        size_cm: 0.90,
+        x: Math.min(85, 8 + offsetCount * 14),
+        y: 50
+      });
+      renderPlacedLogosList(); scheduleRender(20);
     };
 
     const applyCustomLocInputs = () => {
@@ -750,7 +1016,6 @@
       }, { timeout: 8000 });
     };
 
-    document.getElementById("logoSelect").onchange = (e) => { state.settings.logo_id = e.target.value; scheduleRender(20); };
     document.getElementById("bannerModeSelect").onchange = (e) => { state.settings.banner_mode = e.target.value; scheduleRender(20); };
     document.getElementById("bannerFrameSelect").onchange = (e) => { state.settings.banner_frame = e.target.value; scheduleRender(20); };
 
@@ -803,6 +1068,7 @@
         state.settings[key] = v;
         document.getElementById(lblId).textContent = `${v}${unit}`;
         applyLiveCssVars();
+        if (key === "banner_height_cm" || key === "banner_pic_width_cm") renderPicSizeHint();
         persistAll();
       };
     }
@@ -858,14 +1124,21 @@
     };
 
     document.getElementById("logoUploadInput").onchange = async (e) => {
-      const f = e.target.files && e.target.files[0];
+      const files = Array.from(e.target.files || []);
       e.target.value = "";
-      if (!f) return;
-      const dataUrl = await AKVP_Effects.readFileAsDataUrl(f);
-      const lid = "logo_" + Date.now().toString(36);
-      state.assetsStore.customLogos.push({ id: lid, label: f.name.slice(0, 26), dataUrl });
-      state.settings.logo_id = lid;
-      persistAll(); renderFontsAndLogos(); renderPreview();
+      if (!files.length) return;
+      if (!Array.isArray(state.settings.placed_logos)) state.settings.placed_logos = [];
+      for (const f of files) {
+        const dataUrl = await AKVP_Effects.readFileAsDataUrl(f);
+        const lid = "logo_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        state.assetsStore.customLogos.push({ id: lid, label: f.name.slice(0, 26), dataUrl });
+        state.settings.placed_logos.push({
+          id: "pl_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          logo_id: lid, size_cm: 1.0,
+          x: Math.min(85, 8 + state.settings.placed_logos.length * 14), y: 50
+        });
+      }
+      persistAll(); renderPlacedLogosList(); renderPreview();
     };
 
     document.getElementById("memCat").onchange = (e) => {
@@ -922,50 +1195,183 @@
       setTimeout(() => window.print(), 180);
     };
 
-    // Hand Tool: click & drag directly on preview banner portrait to adjust pos_x / pos_y
+    async function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById("exportJpegOneBtn").onclick = async () => {
+      const m = getEffectiveMonthForBanner();
+      const btn = document.getElementById("exportJpegOneBtn");
+      btn.disabled = true; btn.textContent = "Rendering...";
+      setStatus("Saving JPEG...", true);
+      try {
+        const pageEl = document.querySelector(`.month-page[data-month="${m}"]`) || document.querySelector(".month-page");
+        const cssText = document.getElementById("calendarDynamicStyle").textContent;
+        const bytes = await AKVP_JpegExport.renderPageElementToJpegBytes(pageEl, cssText, 2400);
+        const calName = (state.settings.calendar_name || "AKVP").replace(/\s+/g, "_");
+        await downloadBlob(new Blob([bytes], { type: "image/jpeg" }), `${calName}_${state.settings.year}_${String(m).padStart(2, "0")}_${MONTH_NAMES[m - 1]}.jpg`);
+        setStatus("JPEG Saved", false);
+      } catch (err) {
+        alert("JPEG export error: " + (err.message || err));
+        setStatus("Export Error", false);
+      } finally {
+        btn.disabled = false; btn.textContent = "Save Month JPEG";
+      }
+    };
+
+    document.getElementById("exportJpegZipBtn").onclick = async () => {
+      const btn = document.getElementById("exportJpegZipBtn");
+      const prevMonth = state.activeMonth;
+      btn.disabled = true;
+      try {
+        renderPreview("all");
+        await new Promise((r) => setTimeout(r, 120));
+        const cssText = document.getElementById("calendarDynamicStyle").textContent;
+        const pages = Array.from(document.querySelectorAll(".month-page"));
+        const entries = [];
+        for (let i = 0; i < pages.length; i++) {
+          setStatus(`JPEG ${i + 1}/12...`, true);
+          btn.textContent = `JPEG ${i + 1}/12...`;
+          const bytes = await AKVP_JpegExport.renderPageElementToJpegBytes(pages[i], cssText, 2200);
+          entries.push({ name: `${String(i + 1).padStart(2, "0")}_${MONTH_NAMES[i]}_${state.settings.year}.jpg`, data: bytes });
+        }
+        const zipBlob = AKVP_JpegExport.buildZipBlob(entries);
+        const calName = (state.settings.calendar_name || "AKVP").replace(/\s+/g, "_");
+        await downloadBlob(zipBlob, `${calName}_Tamil_Calendar_${state.settings.year}_JPEGs.zip`);
+        setStatus("12 JPEGs Saved", false);
+      } catch (err) {
+        alert("JPEG ZIP export error: " + (err.message || err));
+        setStatus("Export Error", false);
+      } finally {
+        if (prevMonth !== "all") renderPreview(prevMonth);
+        btn.disabled = false; btn.textContent = "12 JPEGs (.zip)";
+      }
+    };
+
+    // Unified Hand Tool inside banner-hero: Portrait, Main Title Block, Placed Logos, Extra Texts
     const canvas = document.getElementById("calendarCanvas");
     let handDrag = null;
     canvas.addEventListener("pointerdown", (e) => {
-      const wrap = e.target.closest(".hero-portrait-wrap.hand-draggable");
-      if (!wrap) return;
-      e.preventDefault();
-      const m = wrap.dataset.month || String(getEffectiveMonthForBanner());
-      const cur = getMonthBannerAdjustment(m);
-      wrap.classList.add("is-dragging");
-      wrap.setPointerCapture(e.pointerId);
-      handDrag = {
-        wrap, m,
-        img: wrap.querySelector(".hero-portrait"),
-        startX: e.clientX, startY: e.clientY,
-        origX: cur.pos_x, origY: cur.pos_y, zoom: cur.zoom || 1.0,
-        rectW: Math.max(40, wrap.clientWidth), rectH: Math.max(40, wrap.clientHeight)
-      };
+      const picWrap = e.target.closest(".hero-portrait-wrap.hand-draggable");
+      if (picWrap) {
+        e.preventDefault();
+        const m = picWrap.dataset.month || String(getEffectiveMonthForBanner());
+        const cur = getMonthBannerAdjustment(m);
+        picWrap.classList.add("is-dragging");
+        picWrap.setPointerCapture(e.pointerId);
+        handDrag = {
+          kind: "pic", wrap: picWrap, m, img: picWrap.querySelector(".hero-portrait"),
+          startX: e.clientX, startY: e.clientY,
+          origX: cur.pos_x, origY: cur.pos_y, zoom: cur.zoom || 1.0,
+          rectW: Math.max(40, picWrap.clientWidth), rectH: Math.max(40, picWrap.clientHeight)
+        };
+        return;
+      }
+
+      const logoEl = e.target.closest(".banner-placed-logo.hand-drag-logo");
+      if (logoEl) {
+        e.preventDefault();
+        const idx = parseInt(logoEl.dataset.logoIdx, 10);
+        const item = (state.settings.placed_logos || [])[idx];
+        const hero = logoEl.closest(".banner-hero");
+        if (!item || !hero) return;
+        logoEl.setPointerCapture(e.pointerId);
+        handDrag = {
+          kind: "logo", el: logoEl, item, idx,
+          startX: e.clientX, startY: e.clientY,
+          origX: item.x ?? 8, origY: item.y ?? 50,
+          rectW: Math.max(80, hero.clientWidth), rectH: Math.max(50, hero.clientHeight)
+        };
+        return;
+      }
+
+      const extraEl = e.target.closest(".banner-extra-text.hand-drag-extra");
+      if (extraEl) {
+        e.preventDefault();
+        const idx = parseInt(extraEl.dataset.txtIdx, 10);
+        const item = (state.settings.custom_banner_texts || [])[idx];
+        const hero = extraEl.closest(".banner-hero");
+        if (!item || !hero) return;
+        extraEl.setPointerCapture(e.pointerId);
+        handDrag = {
+          kind: "extra", el: extraEl, item, idx,
+          startX: e.clientX, startY: e.clientY,
+          origX: item.x ?? 50, origY: item.y ?? 88,
+          rectW: Math.max(80, hero.clientWidth), rectH: Math.max(50, hero.clientHeight)
+        };
+        return;
+      }
+
+      const titleBlk = e.target.closest(".hero-left.hand-drag-block");
+      if (titleBlk) {
+        e.preventDefault();
+        const hero = titleBlk.closest(".banner-hero");
+        if (!hero) return;
+        titleBlk.setPointerCapture(e.pointerId);
+        handDrag = {
+          kind: "title", el: titleBlk,
+          startX: e.clientX, startY: e.clientY,
+          origX: state.settings.banner_text_x || 0, origY: state.settings.banner_text_y || 0,
+          rectW: Math.max(80, hero.clientWidth), rectH: Math.max(50, hero.clientHeight)
+        };
+      }
     });
+
     window.addEventListener("pointermove", (e) => {
       if (!handDrag) return;
       const dxPct = ((e.clientX - handDrag.startX) / handDrag.rectW) * 100;
       const dyPct = ((e.clientY - handDrag.startY) / handDrag.rectH) * 100;
-      const nx = Math.max(0, Math.min(100, Math.round(handDrag.origX - dxPct)));
-      const ny = Math.max(0, Math.min(100, Math.round(handDrag.origY - dyPct)));
-      if (!state.settings.banner_adjustments) state.settings.banner_adjustments = {};
-      state.settings.banner_adjustments[handDrag.m] = { pos_x: nx, pos_y: ny, zoom: handDrag.zoom };
-      if (handDrag.img) {
-        handDrag.img.style.objectPosition = `${nx}% ${ny}%`;
-        handDrag.img.style.transformOrigin = `${nx}% ${ny}%`;
-      }
-      if (parseInt(handDrag.m, 10) === getEffectiveMonthForBanner()) {
-        document.getElementById("posXSlider").value = nx;
-        document.getElementById("valPosX").textContent = `${nx}%`;
-        document.getElementById("posYSlider").value = ny;
-        document.getElementById("valPosY").textContent = `${ny}%`;
+      if (handDrag.kind === "pic") {
+        const nx = Math.max(0, Math.min(100, Math.round(handDrag.origX - dxPct)));
+        const ny = Math.max(0, Math.min(100, Math.round(handDrag.origY - dyPct)));
+        if (!state.settings.banner_adjustments) state.settings.banner_adjustments = {};
+        state.settings.banner_adjustments[handDrag.m] = { pos_x: nx, pos_y: ny, zoom: handDrag.zoom };
+        if (handDrag.img) {
+          handDrag.img.style.objectPosition = `${nx}% ${ny}%`;
+          handDrag.img.style.transformOrigin = `${nx}% ${ny}%`;
+        }
+        if (parseInt(handDrag.m, 10) === getEffectiveMonthForBanner()) {
+          document.getElementById("posXSlider").value = nx;
+          document.getElementById("valPosX").textContent = `${nx}%`;
+          document.getElementById("posYSlider").value = ny;
+          document.getElementById("valPosY").textContent = `${ny}%`;
+        }
+      } else if (handDrag.kind === "logo" || handDrag.kind === "extra") {
+        const nx = Math.max(0, Math.min(100, Math.round(handDrag.origX + dxPct)));
+        const ny = Math.max(0, Math.min(100, Math.round(handDrag.origY + dyPct)));
+        handDrag.item.x = nx; handDrag.item.y = ny;
+        handDrag.el.style.left = `${nx}%`;
+        handDrag.el.style.top = `${ny}%`;
+      } else if (handDrag.kind === "title") {
+        const nx = Math.max(-40, Math.min(40, Math.round(handDrag.origX + dxPct)));
+        const ny = Math.max(-40, Math.min(40, Math.round(handDrag.origY + dyPct)));
+        state.settings.banner_text_x = nx;
+        state.settings.banner_text_y = ny;
+        handDrag.el.style.transform = `translate(${nx}%, ${ny}%)`;
+        document.getElementById("txtOffXSlider").value = nx;
+        document.getElementById("valTxtOffX").textContent = `${nx}%`;
+        document.getElementById("txtOffYSlider").value = ny;
+        document.getElementById("valTxtOffY").textContent = `${ny}%`;
       }
     });
+
     window.addEventListener("pointerup", () => {
       if (handDrag) {
-        handDrag.wrap.classList.remove("is-dragging");
+        if (handDrag.wrap) handDrag.wrap.classList.remove("is-dragging");
+        const k = handDrag.kind;
         handDrag = null;
+        if (k === "logo") renderPlacedLogosList();
+        if (k === "extra") renderExtraTextsList();
         persistAll();
       }
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth <= 900) autoFitZoom();
     });
 
     bindCropInteractions();
@@ -979,6 +1385,7 @@
     renderMemoriesList();
     bindEvents();
     renderPreview();
+    setTimeout(autoFitZoom, 60);
 
     try {
       const saved = await AKVP_Storage.loadAllState();
@@ -998,6 +1405,7 @@
         renderMemPicSelector();
         renderMemoriesList();
         renderPreview();
+    setTimeout(autoFitZoom, 60);
       }
     } catch (_) {}
 

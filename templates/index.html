@@ -50,15 +50,21 @@
           </div>
 
           <div class="ctrl-group">
-            <label class="ctrl-label" for="paperSizeSelect">Paper Size</label>
+            <label class="ctrl-label" for="paperSizeSelect">Paper Size (Auto-Fits All Formats)</label>
             <select id="paperSizeSelect" class="ctrl-input">
-              <option value="21x30.5cm">Portrait Wall (21.0 × 30.5 cm)</option>
+              <option value="21x30.5cm">Portrait Wall (8.25 × 12 in / 21.0 × 30.5 cm)</option>
+              <option value="mini_desktop_4x6">Mini Desktop (4 × 6 in / 10.2 × 15.2 cm)</option>
+              <option value="desktop_6x6">6×6 Desktop (6 × 6 in / 15.2 × 15.2 cm)</option>
+              <option value="desktop_6x8">6×8 Desktop (6 × 8 in / 15.2 × 20.3 cm)</option>
+              <option value="landscape_desk">Landscape Desktop (10 × 4.5 in / 25.4 × 11.4 cm)</option>
+              <option value="landscape_wall">Landscape Wall (11.5 × 8.25 in / 29.2 × 21.0 cm)</option>
+              <option value="magnet_8x575">Magnet Calendar (8 × 5.75 in / 20.3 × 14.6 cm)</option>
+              <option value="poster_12x18in">Poster Calendar (12 × 18 in / 30.5 × 45.7 cm)</option>
               <option value="a4_portrait">A4 Portrait (21.0 × 29.7 cm)</option>
               <option value="a4_landscape">A4 Landscape (29.7 × 21.0 cm)</option>
               <option value="letter_portrait">US Letter Portrait (8.5 × 11 in)</option>
               <option value="legal_portrait">US Legal Portrait (8.5 × 14 in)</option>
-              <option value="a3_portrait">A3 Poster Portrait (29.7 × 42.0 cm)</option>
-              <option value="poster_12x18in">Wall Poster (12 × 18 in)</option>
+              <option value="a3_portrait">A3 Poster (29.7 × 42.0 cm)</option>
               <option value="poster_20x30in">Large Wall Poster (20 × 30 in)</option>
               <option value="square_30cm">Square Wall (30 × 30 cm)</option>
             </select>
@@ -132,20 +138,65 @@
             </div>
           </div>
 
+          <div class="sub-box" style="margin-bottom:13px;">
+            <div class="row-between" style="margin-bottom:6px;">
+              <div class="sub-box-title" style="margin:0;">Banner Title Alignment &amp; Colors</div>
+              <div class="align-group">
+                <button type="button" class="align-btn banner-align-btn" data-align="left">Left</button>
+                <button type="button" class="align-btn banner-align-btn active" data-align="center">Center</button>
+                <button type="button" class="align-btn banner-align-btn" data-align="right">Right</button>
+              </div>
+            </div>
+            <div class="ctrl-row" style="margin-bottom:6px;">
+              <div class="ctrl-group half" style="margin:0;">
+                <label class="ctrl-label">Text X <span id="valTxtOffX" class="val-tag">0%</span></label>
+                <input type="range" id="txtOffXSlider" min="-40" max="40" step="1" value="0">
+              </div>
+              <div class="ctrl-group half" style="margin:0;">
+                <label class="ctrl-label">Text Y <span id="valTxtOffY" class="val-tag">0%</span></label>
+                <input type="range" id="txtOffYSlider" min="-40" max="40" step="1" value="0">
+              </div>
+            </div>
+            <div class="ctrl-row" style="margin-bottom:6px;align-items:center;">
+              <select id="bannerBgModeSelect" class="ctrl-input" style="flex:1.2;">
+                <option value="theme">Banner Color: Theme Default</option>
+                <option value="solid">Banner Color: Solid</option>
+                <option value="gradient">Banner Color: Gradient</option>
+              </select>
+              <input type="color" id="bannerColor1" class="color-pick" value="#FFFDF8" title="Banner Color 1">
+              <input type="color" id="bannerColor2" class="color-pick" value="#EED5A3" title="Banner Color 2">
+            </div>
+            <div class="dyn-row">
+              <span style="font-size:11px;color:#cbd5e1;">Title Color:</span>
+              <input type="color" id="titleColorPick" class="color-pick" value="#7C131D">
+              <span style="font-size:11px;color:#cbd5e1;">Sub Color:</span>
+              <input type="color" id="subColorPick" class="color-pick" value="#5B0A12">
+              <button type="button" id="resetBannerColorsBtn" class="chip" style="margin-left:auto;">Reset Colors</button>
+            </div>
+          </div>
+
+          <div class="sub-box" style="margin-bottom:13px;">
+            <div class="row-between">
+              <div class="sub-box-title" style="margin:0;">Extra Banner Text Fields</div>
+              <button type="button" id="addBannerTextBtn" class="btn-primary-sm">+ Add Text Field</button>
+            </div>
+            <div id="extraTextsList" class="dyn-list"></div>
+          </div>
+
+          <div class="sub-box" style="margin-bottom:13px;">
+            <div class="row-between" style="margin-bottom:5px;">
+              <div class="sub-box-title" style="margin:0;">Banner Logos (Place &amp; Size n Logos)</div>
+              <label class="btn-secondary sm upload-lbl">
+                + Upload Logo
+                <input type="file" id="logoUploadInput" accept="image/*" multiple hidden>
+              </label>
+            </div>
+            <button type="button" id="addPlacedLogoBtn" class="btn-primary-sm full-w">+ Add Logo on Banner</button>
+            <div id="placedLogosList" class="dyn-list"></div>
+          </div>
           <div class="ctrl-group">
             <label class="ctrl-label">Color Theme</label>
             <div id="themeSwatches" class="theme-grid"></div>
-          </div>
-
-          <div class="ctrl-group">
-            <label class="ctrl-label">Header Logo</label>
-            <div class="logo-row">
-              <select id="logoSelect" class="ctrl-input"></select>
-              <label class="btn-secondary upload-lbl">
-                Upload Logo
-                <input type="file" id="logoUploadInput" accept="image/*" hidden>
-              </label>
-            </div>
           </div>
         </section>
 
@@ -216,6 +267,8 @@
             <label class="ctrl-label">Banner Picture Width <span id="valPicW" class="val-tag">4.15cm</span></label>
             <input type="range" id="picWSlider" min="2.4" max="7.5" step="0.05" value="4.15">
           </div>
+
+          <div id="picSizeHint" class="size-hint-box"></div>
         </section>
 
         <!-- TAB 3: Grid, Font & Icon Sizes -->
@@ -343,6 +396,8 @@
       <div class="sidebar-footer">
         <button type="button" id="printBtn" class="btn-secondary">Print Preview</button>
         <button type="button" id="exportPdfBtn" class="btn-primary">Download 12-Page PDF</button>
+        <button type="button" id="exportJpegOneBtn" class="btn-secondary">Save Month JPEG</button>
+        <button type="button" id="exportJpegZipBtn" class="btn-primary">12 JPEGs (.zip)</button>
       </div>
     </aside>
 
@@ -366,8 +421,9 @@
         </div>
 
         <div class="zoom-controls">
+          <button type="button" id="zoomFitBtn" class="chip">Fit Screen</button>
           <label for="zoomSlider">Zoom <span id="zoomVal">85%</span></label>
-          <input type="range" id="zoomSlider" min="45" max="140" step="5" value="85">
+          <input type="range" id="zoomSlider" min="25" max="150" step="5" value="85">
         </div>
       </div>
 
