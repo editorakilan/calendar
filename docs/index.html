@@ -94,7 +94,13 @@
 
           <div class="ctrl-row">
             <div class="ctrl-group half">
-              <label class="ctrl-label" for="titleFontSelect">Title Font</label>
+              <div class="row-between" style="margin-bottom:3px;">
+                <label class="ctrl-label" for="titleFontSelect" style="margin:0;">Title Font</label>
+                <label class="chip upload-lbl" style="padding:1px 7px;font-size:10px;cursor:pointer;" title="Import custom TTF/OTF/WOFF font">
+                  + Import Font
+                  <input type="file" id="fontUploadInput" accept=".ttf,.otf,.woff,.woff2" hidden>
+                </label>
+              </div>
               <select id="titleFontSelect" class="ctrl-input"></select>
             </div>
             <div class="ctrl-group half">
@@ -102,9 +108,19 @@
               <div class="style-toggle-row">
                 <button type="button" id="titleBoldBtn" class="style-btn active" title="Bold Title"><b>B</b></button>
                 <button type="button" id="titleItalicBtn" class="style-btn" title="Italic Title"><i>I</i></button>
+                <button type="button" id="titleUnderlineBtn" class="style-btn" title="Underline Title"><u>U</u></button>
                 <input type="range" id="titlePtSlider" min="16" max="54" step="0.5" value="31">
               </div>
             </div>
+          </div>
+          <div class="ctrl-group">
+            <label class="ctrl-label" for="titleStyleFxSelect">Title Display Style</label>
+            <select id="titleStyleFxSelect" class="ctrl-input">
+              <option value="gradient">Royal Theme Gradient</option>
+              <option value="solid">Classic Solid Color</option>
+              <option value="emboss">3D Gold Emboss</option>
+              <option value="outline">Bold Outline</option>
+            </select>
           </div>
 
           <div class="sub-box" style="margin-bottom:13px;">
@@ -113,24 +129,61 @@
               <button type="button" id="useGeoBtn" class="btn-primary-sm">Use My Location</button>
             </div>
             <select id="locPresetSelect" class="ctrl-input" style="margin-bottom:6px;">
-              <option value="சென்னை|13.0827|80.2707|330">Chennai (சென்னை)</option>
-              <option value="மதுரை|9.9252|78.1198|330">Madurai (மதுரை)</option>
-              <option value="கோயம்புத்தூர்|11.0168|76.9558|330">Coimbatore (கோயம்புத்தூர்)</option>
-              <option value="திருச்சி|10.7905|78.7047|330">Trichy (திருச்சி)</option>
-              <option value="சேலம்|11.6643|78.1460|330">Salem (சேலம்)</option>
-              <option value="திருநெல்வேலி|8.7139|77.7567|330">Tirunelveli (திருநெல்வேலி)</option>
-              <option value="தஞ்சாவூர்|10.7870|79.1378|330">Thanjavur (தஞ்சாவூர்)</option>
-              <option value="பெங்களூரு|12.9716|77.5946|330">Bengaluru (பெங்களூரு)</option>
-              <option value="மும்பை|19.0760|72.8777|330">Mumbai (மும்பை)</option>
-              <option value="டெல்லி|28.6139|77.2090|330">New Delhi (டெல்லி)</option>
-              <option value="யாழ்ப்பாணம்|9.6615|80.0255|330">Jaffna (யாழ்ப்பாணம்)</option>
-              <option value="சிங்கப்பூர்|1.3521|103.8198|480">Singapore (சிங்கப்பூர்)</option>
-              <option value="கோலாலம்பூர்|3.1390|101.6869|480">Kuala Lumpur (கோலாலம்பூர்)</option>
-              <option value="துபாய்|25.2048|55.2708|240">Dubai (துபாய்)</option>
-              <option value="லண்டன்|51.5074|-0.1278|0">London (லண்டன்)</option>
-              <option value="நியூயார்க்|40.7128|-74.0060|-300">New York (நியூயார்க்)</option>
-              <option value="டொராண்டோ|43.6532|-79.3832|-300">Toronto (டொராண்டோ)</option>
-              <option value="சிட்னி|-33.8688|151.2093|600">Sydney (சிட்னி)</option>
+              <optgroup label="Tamil Nadu (38 Districts) & Puducherry">
+                <option value="சென்னை|13.0827|80.2707|330">Chennai (சென்னை)</option>
+                <option value="அரியலூர்|11.1401|79.0786|330">Ariyalur (அரியலூர்)</option>
+                <option value="செங்கல்பட்டு|12.6921|79.9756|330">Chengalpattu (செங்கல்பட்டு)</option>
+                <option value="கோயம்புத்தூர்|11.0168|76.9558|330">Coimbatore (கோயம்புத்தூர்)</option>
+                <option value="கடலூர்|11.7480|79.7714|330">Cuddalore (கடலூர்)</option>
+                <option value="தருமபுரி|12.1211|78.1582|330">Dharmapuri (தருமபுரி)</option>
+                <option value="திண்டுக்கல்|10.3624|77.9695|330">Dindigul (திண்டுக்கல்)</option>
+                <option value="ஈரோடு|11.3410|77.7172|330">Erode (ஈரோடு)</option>
+                <option value="கள்ளக்குறிச்சி|11.7384|78.9639|330">Kallakurichi (கள்ளக்குறிச்சி)</option>
+                <option value="காஞ்சிபுரம்|12.8342|79.7036|330">Kancheepuram (காஞ்சிபுரம்)</option>
+                <option value="கன்னியாகுமரி|8.0883|77.5385|330">Kanniyakumari / Nagercoil (கன்னியாகுமரி)</option>
+                <option value="கரூர்|10.9601|78.0766|330">Karur (கரூர்)</option>
+                <option value="கிருஷ்ணகிரி|12.5186|78.2137|330">Krishnagiri (கிருஷ்ணகிரி)</option>
+                <option value="மதுரை|9.9252|78.1198|330">Madurai (மதுரை)</option>
+                <option value="மயிலாடுதுறை|11.1018|79.6524|330">Mayiladuthurai (மயிலாடுதுறை)</option>
+                <option value="நாகப்பட்டினம்|10.7672|79.8449|330">Nagapattinam (நாகப்பட்டினம்)</option>
+                <option value="நாமக்கல்|11.2189|78.1674|330">Namakkal (நாமக்கல்)</option>
+                <option value="நீலகிரி|11.4102|76.6950|330">Nilgiris / Ooty (நீலகிரி)</option>
+                <option value="பெரம்பலூர்|11.2342|78.8807|330">Perambalur (பெரம்பலூர்)</option>
+                <option value="புதுக்கோட்டை|10.3833|78.8001|330">Pudukkottai (புதுக்கோட்டை)</option>
+                <option value="ராமநாதபுரம்|9.3639|78.8395|330">Ramanathapuram (ராமநாதபுரம்)</option>
+                <option value="ராணிப்பேட்டை|12.9277|79.3193|330">Ranipet (ராணிப்பேட்டை)</option>
+                <option value="சேலம்|11.6643|78.1460|330">Salem (சேலம்)</option>
+                <option value="சிவகங்கை|9.8433|78.4809|330">Sivaganga (சிவகங்கை)</option>
+                <option value="தென்காசி|8.9594|77.3161|330">Tenkasi (தென்காசி)</option>
+                <option value="தஞ்சாவூர்|10.7870|79.1378|330">Thanjavur (தஞ்சாவூர்)</option>
+                <option value="தேனி|10.0104|77.4768|330">Theni (தேனி)</option>
+                <option value="தூத்துக்குடி|8.7642|78.1348|330">Thoothukudi (தூத்துக்குடி)</option>
+                <option value="திருச்சி|10.7905|78.7047|330">Tiruchirappalli / Trichy (திருச்சி)</option>
+                <option value="திருநெல்வேலி|8.7139|77.7567|330">Tirunelveli (திருநெல்வேலி)</option>
+                <option value="திருப்பத்தூர்|12.4950|78.5678|330">Tirupathur (திருப்பத்தூர்)</option>
+                <option value="திருப்பூர்|11.1085|77.3411|330">Tiruppur (திருப்பூர்)</option>
+                <option value="திருவள்ளூர்|13.1438|79.9089|330">Tiruvallur (திருவள்ளூர்)</option>
+                <option value="திருவண்ணாமலை|12.2253|79.0747|330">Tiruvannamalai (திருவண்ணாமலை)</option>
+                <option value="திருவாரூர்|10.7727|79.6368|330">Tiruvarur (திருவாரூர்)</option>
+                <option value="வேலூர்|12.9165|79.1325|330">Vellore (வேலூர்)</option>
+                <option value="விழுப்புரம்|11.9401|79.4861|330">Viluppuram (விழுப்புரம்)</option>
+                <option value="விருதுநகர்|9.5680|77.9624|330">Virudhunagar (விருதுநகர்)</option>
+                <option value="புதுச்சேரி|11.9416|79.8083|330">Puducherry (புதுச்சேரி)</option>
+                <option value="காரைக்கால்|10.9254|79.8380|330">Karaikal (காரைக்கால்)</option>
+              </optgroup>
+              <optgroup label="India & World Cities">
+                <option value="பெங்களூரு|12.9716|77.5946|330">Bengaluru (பெங்களூரு)</option>
+                <option value="மும்பை|19.0760|72.8777|330">Mumbai (மும்பை)</option>
+                <option value="டெல்லி|28.6139|77.2090|330">New Delhi (டெல்லி)</option>
+                <option value="யாழ்ப்பாணம்|9.6615|80.0255|330">Jaffna (யாழ்ப்பாணம்)</option>
+                <option value="சிங்கப்பூர்|1.3521|103.8198|480">Singapore (சிங்கப்பூர்)</option>
+                <option value="கோலாலம்பூர்|3.1390|101.6869|480">Kuala Lumpur (கோலாலம்பூர்)</option>
+                <option value="துபாய்|25.2048|55.2708|240">Dubai (துபாய்)</option>
+                <option value="லண்டன்|51.5074|-0.1278|0">London (லண்டன்)</option>
+                <option value="நியூயார்க்|40.7128|-74.0060|-300">New York (நியூயார்க்)</option>
+                <option value="டொராண்டோ|43.6532|-79.3832|-300">Toronto (டொராண்டோ)</option>
+                <option value="சிட்னி|-33.8688|151.2093|600">Sydney (சிட்னி)</option>
+              </optgroup>
               <option value="custom">Custom Location...</option>
             </select>
             <div class="ctrl-row">
@@ -164,9 +217,24 @@
                 <option value="theme">Banner Color: Theme Default</option>
                 <option value="solid">Banner Color: Solid</option>
                 <option value="gradient">Banner Color: Gradient</option>
+                <option value="image">Banner Background: Custom Image</option>
               </select>
               <input type="color" id="bannerColor1" class="color-pick" value="#FFFDF8" title="Banner Color 1">
               <input type="color" id="bannerColor2" class="color-pick" value="#EED5A3" title="Banner Color 2">
+            </div>
+            <div id="bannerBgImgBox" class="sub-box" style="padding:7px;margin-bottom:6px;display:none;">
+              <div class="row-between" style="margin-bottom:5px;">
+                <span style="font-size:11px;color:#cbd5e1;font-weight:700;">Banner BG Image</span>
+                <label class="btn-primary-sm upload-lbl">
+                  + Import Banner Image
+                  <input type="file" id="bannerBgUploadInput" accept="image/*" hidden>
+                </label>
+              </div>
+              <div class="ctrl-row" style="align-items:center;margin:0;">
+                <select id="bannerBgSelect" class="ctrl-input" style="flex:1.4;"></select>
+                <label class="ctrl-label" style="margin:0;white-space:nowrap;">Opacity <span id="valBannerBgOp" class="val-tag">90%</span></label>
+                <input type="range" id="bannerBgOpacitySlider" min="20" max="100" step="5" value="90" style="flex:1;">
+              </div>
             </div>
             <div class="dyn-row">
               <span style="font-size:11px;color:#cbd5e1;">Title Color:</span>
@@ -244,6 +312,7 @@
             <div class="ctrl-group half">
               <label class="ctrl-label" for="bannerModeSelect">Picture Effect</label>
               <select id="bannerModeSelect" class="ctrl-input">
+                <option value="original">Original Photo (Clean Crop)</option>
                 <option value="color_sketch">Color Pencil Sketch</option>
                 <option value="graphite_sketch">Graphite Pencil Sketch</option>
                 <option value="soft_photo">Original Soft Vignette</option>
@@ -265,9 +334,26 @@
             <input type="range" id="bannerHSlider" min="2.2" max="6.5" step="0.05" value="3.7">
           </div>
 
-          <div class="ctrl-group">
-            <label class="ctrl-label">Banner Picture Width <span id="valPicW" class="val-tag">4.15cm</span></label>
-            <input type="range" id="picWSlider" min="2.4" max="7.5" step="0.05" value="4.15">
+          <div class="ctrl-row">
+            <div class="ctrl-group half">
+              <label class="ctrl-label">Portrait Frame Width <span id="valPicW" class="val-tag">4.15cm</span></label>
+              <input type="range" id="picWSlider" min="2.2" max="8.0" step="0.05" value="4.15">
+            </div>
+            <div class="ctrl-group half">
+              <label class="ctrl-label">Portrait Frame Height <span id="valPicH" class="val-tag">3.4cm</span></label>
+              <input type="range" id="picHSlider" min="1.4" max="6.2" step="0.05" value="3.4">
+            </div>
+          </div>
+
+          <div class="ctrl-row">
+            <div class="ctrl-group half">
+              <label class="ctrl-label">Frame Border <span id="valPicFramePx" class="val-tag">2px</span></label>
+              <input type="range" id="picFramePxSlider" min="0" max="10" step="1" value="2">
+            </div>
+            <div class="ctrl-group half">
+              <label class="ctrl-label">Frame Roundness <span id="valPicRadius" class="val-tag">8px</span></label>
+              <input type="range" id="picRadiusSlider" min="0" max="32" step="1" value="8">
+            </div>
           </div>
 
           <div id="picSizeHint" class="size-hint-box"></div>
@@ -298,6 +384,13 @@
           <div class="ctrl-group">
             <label class="ctrl-label">Bottom Almanac Font Size <span id="valAlmPt" class="val-tag">5.75pt</span></label>
             <input type="range" id="almPtSlider" min="4.4" max="7.5" step="0.05" value="5.75">
+          </div>
+
+          <div class="ctrl-group">
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#e2e8f0;cursor:pointer;">
+              <input type="checkbox" id="emptyCellTimingsChk" checked style="width:15px;height:15px;accent-color:#f59e0b;">
+              Show Weekday Timings in Empty Day Cells (ஞாயிறு / திங்கள்...)
+            </label>
           </div>
 
           <div class="ctrl-group">

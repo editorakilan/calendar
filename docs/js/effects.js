@@ -135,6 +135,7 @@
     color.ctx.putImageData(color.img, 0, 0);
 
     return {
+      original: srcCanvas.toDataURL("image/png"),
       soft_photo: soft.c.toDataURL("image/png"),
       graphite_sketch: graph.c.toDataURL("image/png"),
       color_sketch: color.c.toDataURL("image/png")

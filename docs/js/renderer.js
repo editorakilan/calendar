@@ -180,14 +180,17 @@
     if (!chosen) return "";
 
     const customOverrides = (assetsStore && assetsStore.bannerOverrides) || {};
-    if (customOverrides[chosen] && customOverrides[chosen][mode]) {
-      return customOverrides[chosen][mode];
+    if (customOverrides[chosen] && (customOverrides[chosen][mode] || customOverrides[chosen].original)) {
+      return customOverrides[chosen][mode] || customOverrides[chosen].original;
     }
 
     const customBanners = (assetsStore && assetsStore.customBanners) || [];
     const found = customBanners.find((b) => b.id === chosen);
     if (found && found.variants) {
-      return found.variants[mode] || found.variants.color_sketch || "";
+      if (mode === "original") {
+        return found.variants.original || found.originalDataUrl || found.variants.color_sketch || "";
+      }
+      return found.variants[mode] || found.variants.original || found.variants.color_sketch || "";
     }
     return "";
   }
@@ -214,7 +217,8 @@
       const sz = parseFloat(item.size_cm != null ? item.size_cm : 0.90);
       const lx = parseFloat(item.x != null ? item.x : 8);
       const ly = parseFloat(item.y != null ? item.y : 50);
-      const cls = "banner-placed-logo hand-drag-logo" + (item.logo_id === "gopuram" ? " is-badge" : "");
+      const shp = item.shape || (item.logo_id === "gopuram" ? "badge" : "none");
+      const cls = `banner-placed-logo logo-shape-${esc(shp)} hand-drag-logo`;
       return `<div class="${cls}" data-logo-idx="${idx}" title="Drag to move logo" style="left:${lx}%;top:${ly}%;width:${sz}cm;height:${sz}cm;">${inner}</div>`;
     }).join("");
   }
@@ -460,14 +464,36 @@
     }
 
     const gridCls = numCols === 6 ? "cal-table cols-6" : "cal-table cols-5";
+    const useEmptyTimings = settings.empty_cell_timings !== false;
     const rowsHtml = [];
     for (let rowI = 0; rowI < 7; rowI++) {
       const [wTa, wEn] = WEEKDAYS[rowI];
       const wCls = rowI === 0 ? "wk-cell wk-sun" : (rowI === 6 ? "wk-cell wk-sat" : "wk-cell");
       const tds = [`<th class="${wCls}"><div class="wk-en">${wEn}</div><div class="wk-ta">${wTa}</div></th>`];
+      let rowTimingPlaced = false;
       for (let colI = 0; colI < numCols; colI++) {
         const c = grid[rowI][colI];
-        tds.push(c ? renderCell(c, memByDay[c.day] || [], assetsStore) : '<td class="day-cell empty-cell"></td>');
+        if (!c) {
+          if (useEmptyTimings && !rowTimingPlaced) {
+            rowTimingPlaced = true;
+            const [wta, nalla, rahu, yama, kuli, soolam] = WEEKDAY_TIMINGS[rowI];
+            const sunCls = rowI === 0 ? " empty-wk-sun" : (rowI === 6 ? " empty-wk-sat" : "");
+            tds.push(`
+              <td class="day-cell empty-cell empty-wk-card${sunCls}">
+                <div class="ewk-box">
+                  <div class="ewk-hdr">${wta} <span class="ewk-sub">(${wEn})</span></div>
+                  <div class="ewk-line"><b>ந.நே:</b> ${nalla}</div>
+                  <div class="ewk-line"><b>ராகு:</b> ${rahu}</div>
+                  <div class="ewk-line"><b>எம:</b> ${yama} | <b>குளி:</b> ${kuli}</div>
+                  <div class="ewk-line ewk-soo"><b>சூலம்:</b> ${soolam}</div>
+                </div>
+              </td>`);
+          } else {
+            tds.push('<td class="day-cell empty-cell"></td>');
+          }
+        } else {
+          tds.push(renderCell(c, memByDay[c.day] || [], assetsStore));
+        }
       }
       rowsHtml.push(`<tr>${tds.join("")}</tr>`);
     }
@@ -501,6 +527,8 @@
     const subColor = (settings.sub_color || "").trim();
     const titleColStyle = tColor ? `color:${esc(tColor)};-webkit-text-fill-color:${esc(tColor)};background:none;` : "";
     const subColStyle = subColor ? `color:${esc(subColor)};` : "";
+    const titleFx = settings.title_style_fx || "gradient";
+    const titleCls = `akvp-title title-fx-${esc(titleFx)}`;
 
     const ps = PAPER_SIZES[settings.paper_size] || PAPER_SIZES["21x30.5cm"];
     const iwCm = parseFloat(ps[3]), ihCm = parseFloat(ps[4]);
@@ -533,7 +561,7 @@
               <div class="akvp-header-row">
                 <div class="akvp-ornament">
                   <span class="orn-line"></span>
-                  <span class="akvp-title" style="letter-spacing:${titleLs};${titleColStyle}">${esc(calName)}</span>
+                  <span class="${titleCls}" style="letter-spacing:${titleLs};${titleColStyle}">${esc(calName)}</span>
                   <span class="orn-line"></span>
                 </div>
                 <div class="brand-year-badge">${year}</div>
@@ -591,15 +619,29 @@
     </section>`;
   }
 
-  function buildCalendarCss(settings) {
+  function buildCalendarCss(settings, assetsStore) {
     const th = THEMES[settings.theme] || THEMES.maroon_gold;
     const [pw, ph, pm, innerW, innerH] = PAPER_SIZES[settings.paper_size] || PAPER_SIZES["21x30.5cm"];
-    const titleFont = FONT_CSS_MAP[settings.title_font] || FONT_CSS_MAP.Castellar;
+    const tfVal = settings.title_font || "Castellar";
+    let titleFont = FONT_CSS_MAP[tfVal] || FONT_CSS_MAP.Castellar;
+    let customFontCss = "";
+    if (tfVal.startsWith("custom:")) {
+      const fid = tfVal.slice(7);
+      const cf = ((assetsStore && assetsStore.customFonts) || []).find((f) => f.id === fid);
+      if (cf && cf.dataUrl) {
+        customFontCss = `@font-face { font-family: 'AKVP_UserFont'; src: url('${cf.dataUrl}'); }\n`;
+        titleFont = "'AKVP_UserFont', 'Nirmala UI', 'Latha', 'Noto Sans Tamil', serif";
+      }
+    }
     const titlePt = parseFloat(settings.title_font_pt || 31);
     const titleWeight = settings.title_bold !== false ? "900" : "500";
     const titleStyle = settings.title_italic ? "italic" : "normal";
+    const titleDecor = settings.title_underline ? "underline" : "none";
     const bannerH = parseFloat(settings.banner_height_cm || 3.7);
     const bannerPicW = parseFloat(settings.banner_pic_width_cm || 4.15);
+    const bannerPicH = parseFloat(settings.banner_pic_height_cm || Math.max(1.2, bannerH - 0.28).toFixed(2));
+    const picFramePx = parseInt(settings.pic_frame_px != null ? settings.pic_frame_px : 2, 10);
+    const picRadiusPx = parseInt(settings.pic_radius_px != null ? settings.pic_radius_px : 8, 10);
     const gridH = parseFloat(settings.grid_height_cm || 16.6);
     const datePt = parseFloat(settings.date_font_pt || 25);
     const date6Pt = (datePt * 0.84).toFixed(1);
@@ -615,10 +657,22 @@
     const bgMode = settings.banner_bg_mode || "theme";
     const c1 = settings.banner_color_1 || "#FFFDF8";
     const c2 = settings.banner_color_2 || "#EED5A3";
-    const bannerBgCss = bgMode === "solid" ? c1 : (bgMode === "gradient" ? `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)` : th.banner_bg);
+    let bannerBgCss = th.banner_bg;
+    if (bgMode === "image") {
+      const bgImgId = settings.banner_bg_image || "";
+      const bgItem = ((assetsStore && assetsStore.bannerBgs) || []).find((b) => b.id === bgImgId);
+      if (bgItem && bgItem.dataUrl) {
+        const op = Math.max(0, Math.min(0.85, 1.0 - parseFloat(settings.banner_bg_opacity != null ? settings.banner_bg_opacity : 0.9)));
+        bannerBgCss = `linear-gradient(rgba(255,255,255,${op.toFixed(2)}), rgba(255,255,255,${op.toFixed(2)})), url('${bgItem.dataUrl}') center/cover no-repeat`;
+      }
+    } else if (bgMode === "solid") {
+      bannerBgCss = c1;
+    } else if (bgMode === "gradient") {
+      bannerBgCss = `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`;
+    }
 
     return `
-@page { size: ${pw} ${ph}; margin: ${pm}; }
+${customFontCss}@page { size: ${pw} ${ph}; margin: ${pm}; }
 .calendar-sheet-scope * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 .month-page {
   width: var(--cal-page-w, ${innerW});
@@ -654,7 +708,11 @@
 .hero-left.hero-align-right { align-items: flex-end; text-align: right; }
 .hero-left.hero-align-right .akvp-header-row { justify-content: flex-end; }
 .banner-placed-logo { position: absolute; transform: translate(-50%, -50%); z-index: 4; display: flex; align-items: center; justify-content: center; cursor: grab; user-select: none; touch-action: none; }
-.banner-placed-logo.is-badge { background: ${th.primary}; border-radius: 5px; padding: 0.07cm; border: 1pt solid ${th.accent_bright}; }
+.banner-placed-logo.logo-shape-badge { background: ${th.primary}; border-radius: 5px; padding: 0.07cm; border: 1pt solid ${th.accent_bright}; }
+.banner-placed-logo.logo-shape-circle { background: ${th.primary}; border-radius: 50%; padding: 0.08cm; border: 1pt solid ${th.accent_bright}; overflow: hidden; }
+.banner-placed-logo.logo-shape-circle .placed-logo-img { border-radius: 50%; object-fit: cover; }
+.banner-placed-logo.logo-shape-square { background: rgba(255,255,255,0.85); border-radius: 4px; padding: 0.05cm; border: 1pt solid ${th.primary}; }
+.banner-placed-logo.logo-shape-none { background: transparent; padding: 0; border: none; }
 .placed-logo-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .banner-extra-text { position: absolute; transform: translate(-50%, -50%); z-index: 5; white-space: nowrap; cursor: grab; user-select: none; touch-action: none; line-height: 1.15; }
 .akvp-header-row { display: flex; align-items: center; justify-content: center; gap: 0.28cm; width: 100%; }
@@ -666,24 +724,28 @@
 .akvp-title {
   font-family: var(--cal-title-font, ${titleFont});
   font-size: var(--cal-title-pt, ${titlePt}pt); font-weight: var(--cal-title-weight, ${titleWeight}); font-style: var(--cal-title-style, ${titleStyle});
+  text-decoration: var(--cal-title-decor, ${titleDecor});
   line-height: 1.18; padding: 0.04em 0.12em;
   background: linear-gradient(180deg, ${th.primary_dark} 0%, ${th.primary_mid} 55%, ${th.accent} 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 1px 1px rgba(0,0,0,0.22)); white-space: nowrap;
 }
+.akvp-title.title-fx-solid { background: none; color: ${th.primary}; -webkit-text-fill-color: ${th.primary}; filter: none; }
+.akvp-title.title-fx-emboss { background: linear-gradient(180deg, #FEF08A 0%, ${th.accent_bright} 45%, ${th.primary_dark} 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(1px 2px 0px ${th.primary_dark}); }
+.akvp-title.title-fx-outline { background: none; color: #FFFFFF; -webkit-text-fill-color: #FFFFFF; -webkit-text-stroke: 1.3px ${th.primary_dark}; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3)); }
 .brand-en { font-size: 7pt; font-weight: 800; letter-spacing: 1px; color: ${th.primary_dark}; margin-top: 0.06cm; }
 .hero-tamil-sub { font-size: 6.9pt; font-weight: 700; color: ${th.primary_dark}; margin-top: 0.1cm; background: rgba(255,255,255,0.68); padding: 0.035cm 0.2cm; border-radius: 10px; border: 0.5pt solid rgba(180,83,9,0.35); }
-.hero-right { width: var(--cal-pic-w, ${bannerPicW}cm); height: calc(var(--cal-banner-h, ${bannerH}cm) - 0.28cm); display: flex; align-items: center; justify-content: center; z-index: 2; flex-shrink: 0; }
+.hero-right { width: var(--cal-pic-w, ${bannerPicW}cm); height: var(--cal-pic-h, ${bannerPicH}cm); max-height: calc(var(--cal-banner-h, ${bannerH}cm) - 0.14cm); display: flex; align-items: center; justify-content: center; z-index: 2; flex-shrink: 0; }
 .hero-portrait-wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
 .hero-portrait-wrap.hand-draggable { cursor: grab; user-select: none; touch-action: none; }
 .hero-portrait-wrap.hand-draggable.is-dragging { cursor: grabbing; }
 .pic-hand-hint { position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.72); color: #fde68a; font-size: 8.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.15s; white-space: nowrap; }
 .hero-portrait-wrap.hand-draggable:hover .pic-hand-hint, .hero-portrait-wrap.hand-draggable.is-dragging .pic-hand-hint { opacity: 1; }
-.hero-portrait-wrap.frame-matted { padding: 0.05cm; background: linear-gradient(135deg, ${th.accent_bright} 0%, ${th.primary} 50%, ${th.accent_bright} 100%); border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.24); }
-.hero-portrait-wrap.frame-matted .hero-portrait { border-radius: 6px; border: 1pt solid #FFFDF8; }
-.hero-portrait-wrap.frame-arch { padding: 0.05cm; background: linear-gradient(135deg, ${th.accent_bright} 0%, ${th.primary} 100%); border-radius: 50% 50% 8px 8px; }
-.hero-portrait-wrap.frame-arch .hero-portrait { border-radius: 48% 48% 6px 6px; border: 1pt solid #FFFDF8; }
-.hero-portrait-wrap.frame-soft .hero-portrait { border-radius: 10px; }
+.hero-portrait-wrap.frame-matted { padding: var(--cal-pic-pad, ${picFramePx}px); background: linear-gradient(135deg, ${th.accent_bright} 0%, ${th.primary} 50%, ${th.accent_bright} 100%); border-radius: var(--cal-pic-rad, ${picRadiusPx}px); box-shadow: 0 2px 6px rgba(0,0,0,0.24); }
+.hero-portrait-wrap.frame-matted .hero-portrait { border-radius: max(0px, calc(var(--cal-pic-rad, ${picRadiusPx}px) - 2px)); border: 1pt solid #FFFDF8; }
+.hero-portrait-wrap.frame-arch { padding: var(--cal-pic-pad, ${picFramePx}px); background: linear-gradient(135deg, ${th.accent_bright} 0%, ${th.primary} 100%); border-radius: 50% 50% var(--cal-pic-rad, ${picRadiusPx}px) var(--cal-pic-rad, ${picRadiusPx}px); }
+.hero-portrait-wrap.frame-arch .hero-portrait { border-radius: 48% 48% max(0px, calc(var(--cal-pic-rad, ${picRadiusPx}px) - 2px)) max(0px, calc(var(--cal-pic-rad, ${picRadiusPx}px) - 2px)); border: 1pt solid #FFFDF8; }
+.hero-portrait-wrap.frame-soft .hero-portrait { border-radius: var(--cal-pic-rad, ${picRadiusPx}px); }
 .hero-portrait { width: 100%; height: 100%; object-fit: cover; display: block; }
 .month-meta-bar { min-height: 0.92cm; display: flex; align-items: center; justify-content: space-between; gap: 0.16cm; padding: 0.055cm 0.22cm; background: linear-gradient(135deg, ${th.primary_dark} 0%, ${th.primary_mid} 65%, ${th.primary} 100%); color: #FFFFFF; border-top: 1.2pt solid ${th.accent_bright}; }
 .mm-left { display: flex; align-items: baseline; gap: 0.10cm; flex-shrink: 0; white-space: nowrap; }
@@ -709,7 +771,15 @@
 .wk-ta { font-size: 6.9pt; font-weight: 800; color: ${th.primary_mid}; margin-top: 0.02cm; }
 .wk-sat .wk-ta { color: #1E40AF; }
 .day-cell { border: 0.75pt solid ${th.border}; vertical-align: top; padding: 0.04cm 0.06cm; background: #FFFFFF; overflow: hidden; }
-.empty-cell { background: #FFFDF7; }
+.empty-cell { background: #FFFDF7; vertical-align: middle; }
+.empty-wk-card { background: #F8FAFC; padding: 0.05cm 0.07cm; }
+.empty-wk-sun { background: #FFF7F7; }
+.empty-wk-sat { background: #F0F9FF; }
+.ewk-box { display: flex; flex-direction: column; justify-content: center; gap: 0.015cm; font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 0.96); line-height: 1.18; color: #334155; }
+.ewk-hdr { font-weight: 900; font-size: calc(var(--cal-cell-pt, ${cellTextPt}pt) * 1.18); color: ${th.primary}; border-bottom: 0.5pt solid #CBD5E1; padding-bottom: 0.02cm; margin-bottom: 0.02cm; }
+.empty-wk-sat .ewk-hdr { color: #1E3A8A; }
+.ewk-sub { font-size: 0.85em; font-weight: 700; color: #64748B; }
+.ewk-soo { color: #7C2D12; font-weight: 700; }
 .is-sunday { background: #FFF7F7; }
 .is-holiday { background: #FEE2E2; }
 .is-bank-holiday { background: #FEF9C3; }

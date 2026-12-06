@@ -249,7 +249,8 @@ def resolve_banner_src(month_num, settings, inline_b64=False):
         return ""
 
     up_dir = BASE_DIR / "uploads" / "banners" / chosen
-    p = up_dir / f"{mode}.png"
+    fname = "cropped_original.png" if mode == "original" else f"{mode}.png"
+    p = up_dir / fname
     if not p.exists():
         p = up_dir / "color_sketch.png"
 
@@ -289,8 +290,8 @@ def resolve_placed_logos_html(settings, inline_b64=False):
         sz = float(item.get("size_cm", 0.90))
         lx = float(item.get("x", 8))
         ly = float(item.get("y", 50))
-        is_gop = lid == "gopuram"
-        cls = "banner-placed-logo hand-drag-logo" + (" is-badge" if is_gop else "")
+        shp = item.get("shape") or ("badge" if lid == "gopuram" else "none")
+        cls = f"banner-placed-logo hand-drag-logo logo-shape-{html.escape(shp)}"
         out.append(
             f'<div class="{cls}" data-logo-idx="{idx}" title="Drag to move logo" '
             f'style="left:{lx}%;top:{ly}%;width:{sz}cm;height:{sz}cm;">{inner}</div>'
@@ -565,15 +566,32 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
         mem_by_day.setdefault(int(mem["day"]), []).append(mem)
 
     grid_cls = "cal-table cols-6" if num_cols == 6 else "cal-table cols-5"
+    use_empty_timings = settings.get("empty_cell_timings", True)
     rows_html = []
     for row_i in range(7):
         w_ta, w_en = WEEKDAYS[row_i]
         w_cls = "wk-cell wk-sun" if row_i == 0 else ("wk-cell wk-sat" if row_i == 6 else "wk-cell")
         tds = [f'<th class="{w_cls}"><div class="wk-en">{w_en}</div><div class="wk-ta">{w_ta}</div></th>']
+        row_timing_placed = False
         for col_i in range(num_cols):
             c = grid[row_i][col_i]
             if c is None:
-                tds.append('<td class="day-cell empty-cell"></td>')
+                if use_empty_timings and not row_timing_placed:
+                    row_timing_placed = True
+                    wta, nalla, rahu, yama, kuli, soolam = WEEKDAY_TIMINGS[row_i]
+                    sun_cls = " empty-wk-sun" if row_i == 0 else (" empty-wk-sat" if row_i == 6 else "")
+                    tds.append(f"""
+                    <td class="day-cell empty-cell empty-wk-card{sun_cls}">
+                      <div class="ewk-box">
+                        <div class="ewk-hdr">{wta} <span class="ewk-sub">({w_en})</span></div>
+                        <div class="ewk-line"><b>ந.நே:</b> {nalla}</div>
+                        <div class="ewk-line"><b>ராகு:</b> {rahu}</div>
+                        <div class="ewk-line"><b>எம:</b> {yama} | <b>குளி:</b> {kuli}</div>
+                        <div class="ewk-line ewk-soo"><b>சூலம்:</b> {soolam}</div>
+                      </div>
+                    </td>""")
+                else:
+                    tds.append('<td class="day-cell empty-cell"></td>')
             else:
                 tds.append(render_cell(c, mem_by_day.get(c["day"], []), inline_b64=inline_b64))
         rows_html.append("<tr>" + "".join(tds) + "</tr>")
@@ -609,6 +627,8 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
     sub_color = (settings.get("sub_color") or "").strip()
     title_col_style = f"color:{html.escape(t_color)};-webkit-text-fill-color:{html.escape(t_color)};background:none;" if t_color else ""
     sub_col_style = f"color:{html.escape(sub_color)};" if sub_color else ""
+    title_fx = settings.get("title_style_fx", "gradient")
+    title_cls = f"akvp-title title-fx-{html.escape(title_fx)}"
 
     pw, ph, pm, inner_w, inner_h = PAPER_SIZES.get(settings.get("paper_size", "21x30.5cm"), PAPER_SIZES["21x30.5cm"])
     iw_cm = float(inner_w.replace("cm", ""))
@@ -645,7 +665,7 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
               <div class="akvp-header-row">
                 <div class="akvp-ornament">
                   <span class="orn-line"></span>
-                  <span class="akvp-title" style="letter-spacing:{title_ls};{title_col_style}">{html.escape(cal_name)}</span>
+                  <span class="{title_cls}" style="letter-spacing:{title_ls};{title_col_style}">{html.escape(cal_name)}</span>
                   <span class="orn-line"></span>
                 </div>
                 <div class="brand-year-badge">{year}</div>
@@ -714,13 +734,33 @@ def render_month_html(m_data, settings, memories, inline_b64=False):
 def build_calendar_css(settings, for_print=False):
     th = THEMES.get(settings.get("theme", "maroon_gold"), THEMES["maroon_gold"])
     pw, ph, pm, inner_w, inner_h = PAPER_SIZES.get(settings.get("paper_size", "21x30.5cm"), PAPER_SIZES["21x30.5cm"])
-    title_font = FONT_CSS_MAP.get(settings.get("title_font", "Castellar"), FONT_CSS_MAP["Castellar"])
+    tf_val = settings.get("title_font", "Castellar")
+    custom_font_css = ""
+    if isinstance(tf_val, str) and tf_val.startswith("custom:"):
+        fid = tf_val[7:]
+        fpath = BASE_DIR / "uploads" / "fonts" / fid
+        if fpath.exists():
+            if for_print:
+                ext = fpath.suffix.lower().lstrip(".")
+                fmt = "opentype" if ext == "otf" else ("woff2" if ext == "woff2" else ("woff" if ext == "woff" else "truetype"))
+                b64 = base64.b64encode(fpath.read_bytes()).decode("ascii")
+                furl = f"data:font/{ext};base64,{b64}"
+            else:
+                furl = f"/uploads/fonts/{fid}"
+            custom_font_css = f"@font-face {{ font-family: 'AKVP_UserFont'; src: url('{furl}'); }}\n"
+        title_font = f"'AKVP_UserFont', {_INDIC_FALLBACK}"
+    else:
+        title_font = FONT_CSS_MAP.get(tf_val, FONT_CSS_MAP["Castellar"])
 
     title_pt = float(settings.get("title_font_pt", 31))
     title_weight = "900" if settings.get("title_bold", True) else "500"
     title_style = "italic" if settings.get("title_italic", False) else "normal"
+    title_decor = "underline" if settings.get("title_underline", False) else "none"
     banner_h = float(settings.get("banner_height_cm", 3.7))
     banner_pic_w = float(settings.get("banner_pic_width_cm", 4.15))
+    banner_pic_h = float(settings.get("banner_pic_height_cm", max(1.5, banner_h - 0.28)))
+    pic_frame_px = float(settings.get("pic_frame_px", 3))
+    pic_radius_px = float(settings.get("pic_radius_px", 8))
     grid_h = float(settings.get("grid_height_cm", 16.6))
     date_pt = float(settings.get("date_font_pt", 25))
     date6_pt = round(date_pt * 0.84, 1)
@@ -744,7 +784,16 @@ def build_calendar_css(settings, for_print=False):
     bg_mode = settings.get("banner_bg_mode", "theme")
     c1 = settings.get("banner_color_1") or "#FFFDF8"
     c2 = settings.get("banner_color_2") or "#EED5A3"
-    if bg_mode == "solid":
+    bg_img_id = (settings.get("banner_bg_image") or "").strip()
+    if bg_mode == "image" and bg_img_id:
+        bgp = BASE_DIR / "uploads" / "banner_bgs" / bg_img_id
+        if bgp.exists():
+            bg_src = _img_to_data_uri(bgp) if for_print else f"/uploads/banner_bgs/{bg_img_id}"
+            op = max(0.0, min(0.85, 1.0 - float(settings.get("banner_bg_opacity", 0.9))))
+            banner_bg_css = f"linear-gradient(rgba(255,255,255,{op:.2f}), rgba(255,255,255,{op:.2f})), url('{bg_src}') center/cover no-repeat"
+        else:
+            banner_bg_css = th["banner_bg"]
+    elif bg_mode == "solid":
         banner_bg_css = c1
     elif bg_mode == "gradient":
         banner_bg_css = f"linear-gradient(135deg, {c1} 0%, {c2} 100%)"
@@ -752,7 +801,7 @@ def build_calendar_css(settings, for_print=False):
         banner_bg_css = th["banner_bg"]
 
     return f"""
-@font-face {{
+{custom_font_css}@font-face {{
   font-family: 'AKVP_Castellar';
   src: url('{font_base}/CASTELAR.TTF') format('truetype');
 }}
@@ -896,11 +945,33 @@ def build_calendar_css(settings, for_print=False):
   user-select: none;
   touch-action: none;
 }}
-.banner-placed-logo.is-badge {{
+.banner-placed-logo.logo-shape-badge {{
   background: {th['primary']};
   border-radius: 5px;
   padding: 0.07cm;
   border: 1pt solid {th['accent_bright']};
+}}
+.banner-placed-logo.logo-shape-circle {{
+  background: {th['primary']};
+  border-radius: 50%;
+  padding: 0.08cm;
+  border: 1pt solid {th['accent_bright']};
+  overflow: hidden;
+}}
+.banner-placed-logo.logo-shape-circle .placed-logo-img {{
+  border-radius: 50%;
+  object-fit: cover;
+}}
+.banner-placed-logo.logo-shape-square {{
+  background: rgba(255,255,255,0.85);
+  border-radius: 4px;
+  padding: 0.05cm;
+  border: 1pt solid {th['primary']};
+}}
+.banner-placed-logo.logo-shape-none {{
+  background: transparent;
+  padding: 0;
+  border: none;
 }}
 .placed-logo-img {{
   width: 100%;
@@ -968,6 +1039,7 @@ def build_calendar_css(settings, for_print=False):
   font-size: var(--cal-title-pt, {title_pt}pt);
   font-weight: var(--cal-title-weight, {title_weight});
   font-style: var(--cal-title-style, {title_style});
+  text-decoration: var(--cal-title-decor, {title_decor});
   line-height: 1.18;
   padding: 0.04em 0.12em;
   background: linear-gradient(180deg, {th['primary_dark']} 0%, {th['primary_mid']} 55%, {th['accent']} 100%);
@@ -975,6 +1047,25 @@ def build_calendar_css(settings, for_print=False):
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.22));
   white-space: nowrap;
+}}
+.akvp-title.title-fx-solid {{
+  background: none;
+  color: {th['primary']};
+  -webkit-text-fill-color: {th['primary']};
+  filter: none;
+}}
+.akvp-title.title-fx-emboss {{
+  background: linear-gradient(180deg, #FEF08A 0%, {th['accent_bright']} 45%, {th['primary_dark']} 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(1px 2px 0px {th['primary_dark']});
+}}
+.akvp-title.title-fx-outline {{
+  background: none;
+  color: #FFFFFF;
+  -webkit-text-fill-color: #FFFFFF;
+  -webkit-text-stroke: 1.3px {th['primary_dark']};
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
 }}
 .brand-en {{
   font-size: 7pt;
@@ -996,7 +1087,8 @@ def build_calendar_css(settings, for_print=False):
 
 .hero-right {{
   width: var(--cal-pic-w, {banner_pic_w}cm);
-  height: calc(var(--cal-banner-h, {banner_h}cm) - 0.28cm);
+  height: var(--cal-pic-h, {banner_pic_h}cm);
+  max-height: calc(var(--cal-banner-h, {banner_h}cm) - 0.14cm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1041,26 +1133,26 @@ def build_calendar_css(settings, for_print=False):
   opacity: 1;
 }}
 .hero-portrait-wrap.frame-matted {{
-  padding: 0.05cm;
+  padding: var(--cal-pic-pad, {pic_frame_px}px);
   background: linear-gradient(135deg, {th['accent_bright']} 0%, {th['primary']} 50%, {th['accent_bright']} 100%);
-  border-radius: 8px;
+  border-radius: var(--cal-pic-rad, {pic_radius_px}px);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
 }}
 .hero-portrait-wrap.frame-matted .hero-portrait {{
-  border-radius: 6px;
+  border-radius: max(0px, calc(var(--cal-pic-rad, {pic_radius_px}px) - 2px));
   border: 1pt solid #FFFDF8;
 }}
 .hero-portrait-wrap.frame-arch {{
-  padding: 0.05cm;
+  padding: var(--cal-pic-pad, {pic_frame_px}px);
   background: linear-gradient(135deg, {th['accent_bright']} 0%, {th['primary']} 100%);
-  border-radius: 50% 50% 8px 8px;
+  border-radius: 50% 50% var(--cal-pic-rad, {pic_radius_px}px) var(--cal-pic-rad, {pic_radius_px}px);
 }}
 .hero-portrait-wrap.frame-arch .hero-portrait {{
-  border-radius: 48% 48% 6px 6px;
+  border-radius: 48% 48% max(0px, calc(var(--cal-pic-rad, {pic_radius_px}px) - 2px)) max(0px, calc(var(--cal-pic-rad, {pic_radius_px}px) - 2px));
   border: 1pt solid #FFFDF8;
 }}
 .hero-portrait-wrap.frame-soft .hero-portrait {{
-  border-radius: 10px;
+  border-radius: var(--cal-pic-rad, {pic_radius_px}px);
 }}
 .hero-portrait {{
   width: 100%;
@@ -1134,7 +1226,21 @@ def build_calendar_css(settings, for_print=False):
   background: #FFFFFF;
   overflow: hidden;
 }}
-.empty-cell {{ background: #FFFDF7; }}
+.empty-cell {{ background: #FFFDF7; vertical-align: middle; }}
+.empty-wk-card {{ background: #F8FAFC; padding: 0.05cm 0.07cm; }}
+.empty-wk-sun {{ background: #FFF7F7; }}
+.empty-wk-sat {{ background: #F0F9FF; }}
+.ewk-box {{
+  display: flex; flex-direction: column; justify-content: center; gap: 0.015cm;
+  font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 0.96); line-height: 1.18; color: #334155;
+}}
+.ewk-hdr {{
+  font-weight: 900; font-size: calc(var(--cal-cell-pt, {cell_text_pt}pt) * 1.18);
+  color: {th['primary']}; border-bottom: 0.5pt solid #CBD5E1; padding-bottom: 0.02cm; margin-bottom: 0.02cm;
+}}
+.empty-wk-sat .ewk-hdr {{ color: #1E3A8A; }}
+.ewk-sub {{ font-size: 0.85em; font-weight: 700; color: #64748B; }}
+.ewk-soo {{ color: #7C2D12; font-weight: 700; }}
 .is-sunday {{ background: #FFF7F7; }}
 .is-holiday {{ background: #FEE2E2; }}
 .is-bank-holiday {{ background: #FEF9C3; }}

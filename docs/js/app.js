@@ -43,16 +43,20 @@
     title_font_pt: 31,
     title_bold: true,
     title_italic: false,
+    title_underline: false,
+    title_style_fx: "gradient",
     location: { name: "சென்னை", lat: 13.0827, lon: 80.2707, tz_offset_min: 330 },
     banner_text_align: "center",
     banner_text_x: 0,
     banner_text_y: 0,
     banner_bg_mode: "theme",
+    banner_bg_image: "",
+    banner_bg_opacity: 0.9,
     banner_color_1: "#FFFDF8",
     banner_color_2: "#EED5A3",
     title_color: "",
     sub_color: "",
-    placed_logos: [{ id: "pl_1", logo_id: "gopuram", size_cm: 0.90, x: 6, y: 50 }],
+    placed_logos: [{ id: "pl_1", logo_id: "gopuram", shape: "badge", size_cm: 0.90, x: 6, y: 50 }],
     custom_banner_texts: [],
     theme: "maroon_gold",
     paper_size: "21x30.5cm",
@@ -60,6 +64,10 @@
     banner_frame: "matted",
     banner_height_cm: 3.7,
     banner_pic_width_cm: 4.15,
+    banner_pic_height_cm: 3.4,
+    pic_frame_px: 2,
+    pic_radius_px: 8,
+    empty_cell_timings: true,
     banner_assignments: {},
     banner_adjustments: {},
     logo_id: "gopuram",
@@ -73,6 +81,9 @@
   const LAYOUT_DEFAULTS = {
     banner_height_cm: 3.7,
     banner_pic_width_cm: 4.15,
+    banner_pic_height_cm: 3.4,
+    pic_frame_px: 2,
+    pic_radius_px: 8,
     grid_height_cm: 16.6,
     date_font_pt: 25,
     cell_text_pt: 4.4,
@@ -93,7 +104,9 @@
       customBanners: [],
       bannerOverrides: {},
       customLogos: [],
-      memoryPics: []
+      memoryPics: [],
+      customFonts: [],
+      bannerBgs: []
     },
     activeMonth: 1,
     editingMemoryId: null,
@@ -164,8 +177,12 @@
     canvas.style.setProperty("--cal-title-pt", `${s.title_font_pt || 31}pt`);
     canvas.style.setProperty("--cal-title-weight", s.title_bold !== false ? "900" : "500");
     canvas.style.setProperty("--cal-title-style", s.title_italic ? "italic" : "normal");
+    canvas.style.setProperty("--cal-title-decor", s.title_underline ? "underline" : "none");
     canvas.style.setProperty("--cal-banner-h", `${s.banner_height_cm || 3.7}cm`);
     canvas.style.setProperty("--cal-pic-w", `${s.banner_pic_width_cm || 4.15}cm`);
+    canvas.style.setProperty("--cal-pic-h", `${s.banner_pic_height_cm || 3.4}cm`);
+    canvas.style.setProperty("--cal-pic-pad", `${s.pic_frame_px != null ? s.pic_frame_px : 2}px`);
+    canvas.style.setProperty("--cal-pic-rad", `${s.pic_radius_px != null ? s.pic_radius_px : 8}px`);
     canvas.style.setProperty("--cal-grid-h", `${s.grid_height_cm || 16.6}cm`);
     canvas.style.setProperty("--cal-date-pt", `${datePt}pt`);
     canvas.style.setProperty("--cal-date6-pt", `${(datePt * 0.84).toFixed(1)}pt`);
@@ -184,7 +201,7 @@
       ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
       : [Math.max(1, Math.min(12, parseInt(mTarget, 10) || 1))];
 
-    const css = AKVP_Renderer.buildCalendarCss(state.settings);
+    const css = AKVP_Renderer.buildCalendarCss(state.settings, state.assetsStore);
     const html = mList.map((m) =>
       AKVP_Renderer.renderMonthHtml(yearData[String(m)], state.settings, state.memories, state.assetsStore)
     ).join("");
@@ -268,9 +285,27 @@
 
   function renderFontsAndLogos() {
     const fSel = document.getElementById("titleFontSelect");
-    fSel.innerHTML = Object.keys(AKVP_Renderer.FONT_CSS_MAP).map((f) => `<option value="${f}">${f}</option>`).join("");
+    const builtInOpts = Object.keys(AKVP_Renderer.FONT_CSS_MAP).map((f) => `<option value="${f}">${f}</option>`);
+    const customOpts = (state.assetsStore.customFonts || []).map((cf) => `<option value="custom:${escHtml(cf.id)}">Imported: ${escHtml(cf.label)}</option>`);
+    fSel.innerHTML = builtInOpts.concat(customOpts).join("");
     fSel.value = state.settings.title_font || "Castellar";
     renderPlacedLogosList();
+    renderBannerBgOptions();
+  }
+
+  function renderBannerBgOptions() {
+    const bSel = document.getElementById("bannerBgSelect");
+    if (!bSel) return;
+    const bgs = state.assetsStore.bannerBgs || [];
+    if (!bgs.length) {
+      bSel.innerHTML = `<option value="">-- No Image Imported --</option>`;
+    } else {
+      bSel.innerHTML = bgs.map((b) => `<option value="${escHtml(b.id)}">${escHtml(b.label)}</option>`).join("");
+      if (!state.settings.banner_bg_image && bgs[0]) state.settings.banner_bg_image = bgs[0].id;
+      bSel.value = state.settings.banner_bg_image || bgs[0].id;
+    }
+    const imgBox = document.getElementById("bannerBgImgBox");
+    if (imgBox) imgBox.style.display = (state.settings.banner_bg_mode === "image") ? "block" : "none";
   }
 
   function getAvailableLogoChoices() {
@@ -307,11 +342,18 @@
       const card = document.createElement("div");
       card.className = "dyn-item-card";
       const opts = choices.map((c) => `<option value="${escHtml(c.id)}" ${c.id === item.logo_id ? "selected" : ""}>${escHtml(c.label)}</option>`).join("");
+      const curShp = item.shape || (item.logo_id === "gopuram" ? "badge" : "none");
       card.innerHTML = `
         <div class="dyn-row" style="margin-top:0;">
-          <select class="ctrl-input pl-src" style="flex:1.2;">${opts}</select>
-          <select class="ctrl-input pl-align" style="flex:1;">
-            <option value="">Align Preset...</option>
+          <select class="ctrl-input pl-src" style="flex:1.1;">${opts}</select>
+          <select class="ctrl-input pl-shape" style="flex:0.9;" title="Logo Frame Shape">
+            <option value="badge" ${curShp === "badge" ? "selected" : ""}>Badge Frame</option>
+            <option value="circle" ${curShp === "circle" ? "selected" : ""}>Circle Frame</option>
+            <option value="square" ${curShp === "square" ? "selected" : ""}>White Box</option>
+            <option value="none" ${curShp === "none" ? "selected" : ""}>Plain (No Box)</option>
+          </select>
+          <select class="ctrl-input pl-align" style="flex:0.9;">
+            <option value="">Align...</option>
             <option value="top_left">Top Left</option>
             <option value="top_center">Top Center</option>
             <option value="top_right">Top Right</option>
@@ -332,6 +374,7 @@
           <input type="number" class="ctrl-input pl-y" min="0" max="100" value="${Math.round(item.y ?? 50)}" style="width:52px;padding:3px 4px;">
         </div>`;
       card.querySelector(".pl-src").onchange = (e) => { item.logo_id = e.target.value; scheduleRender(20); };
+      card.querySelector(".pl-shape").onchange = (e) => { item.shape = e.target.value; scheduleRender(20); };
       card.querySelector(".pl-align").onchange = (e) => {
         const pt = LOGO_ALIGN_PRESETS[e.target.value];
         if (pt) {
@@ -407,7 +450,7 @@
     const s = state.settings;
     const bh = parseFloat(s.banner_height_cm || 3.7);
     const pw = parseFloat(s.banner_pic_width_cm || 4.15);
-    const ph = Math.max(1.2, bh - 0.28);
+    const ph = Math.min(Math.max(1.2, bh - 0.14), parseFloat(s.banner_pic_height_cm || Math.max(1.2, bh - 0.28)));
     const ps = AKVP_Renderer.PAPER_SIZES[s.paper_size] || AKVP_Renderer.PAPER_SIZES["21x30.5cm"];
     const iw = parseFloat(ps[3]), ih = parseFloat(ps[4]);
     const isLand = iw > ih * 1.08;
@@ -446,8 +489,14 @@
     document.getElementById("titleFontSelect").value = s.title_font || "Castellar";
     document.getElementById("titleBoldBtn").classList.toggle("active", s.title_bold !== false);
     document.getElementById("titleItalicBtn").classList.toggle("active", Boolean(s.title_italic));
+    const uBtn = document.getElementById("titleUnderlineBtn");
+    if (uBtn) uBtn.classList.toggle("active", Boolean(s.title_underline));
+    const fxSel = document.getElementById("titleStyleFxSelect");
+    if (fxSel) fxSel.value = s.title_style_fx || "gradient";
     document.getElementById("bannerModeSelect").value = s.banner_mode || "color_sketch";
     document.getElementById("bannerFrameSelect").value = s.banner_frame || "matted";
+    const eChk = document.getElementById("emptyCellTimingsChk");
+    if (eChk) eChk.checked = (s.empty_cell_timings !== false);
 
     document.querySelectorAll(".banner-align-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.align === (s.banner_text_align || "center"));
@@ -457,6 +506,12 @@
     document.getElementById("txtOffYSlider").value = s.banner_text_y || 0;
     document.getElementById("valTxtOffY").textContent = `${s.banner_text_y || 0}%`;
     document.getElementById("bannerBgModeSelect").value = s.banner_bg_mode || "theme";
+    renderBannerBgOptions();
+    const bgOp = Math.round((s.banner_bg_opacity != null ? s.banner_bg_opacity : 0.9) * 100);
+    const opSl = document.getElementById("bannerBgOpacitySlider");
+    if (opSl) opSl.value = bgOp;
+    const opLbl = document.getElementById("valBannerBgOp");
+    if (opLbl) opLbl.textContent = `${bgOp}%`;
     document.getElementById("bannerColor1").value = s.banner_color_1 || "#FFFDF8";
     document.getElementById("bannerColor2").value = s.banner_color_2 || "#EED5A3";
     document.getElementById("titleColorPick").value = s.title_color || "#7C131D";
@@ -480,6 +535,9 @@
       ["titlePtSlider", "valTitlePt", "title_font_pt", "pt"],
       ["bannerHSlider", "valBannerH", "banner_height_cm", "cm"],
       ["picWSlider", "valPicW", "banner_pic_width_cm", "cm"],
+      ["picHSlider", "valPicH", "banner_pic_height_cm", "cm"],
+      ["picFramePxSlider", "valPicFramePx", "pic_frame_px", "px"],
+      ["picRadiusSlider", "valPicRadius", "pic_radius_px", "px"],
       ["gridHSlider", "valGridH", "grid_height_cm", "cm"],
       ["datePtSlider", "valDatePt", "date_font_pt", "pt"],
       ["cellPtSlider", "valCellPt", "cell_text_pt", "pt"],
@@ -880,6 +938,19 @@
       scheduleRender(20);
     };
     document.getElementById("titleFontSelect").onchange = (e) => { state.settings.title_font = e.target.value; scheduleRender(20); };
+    document.getElementById("fontUploadInput").onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      const dataUrl = await AKVP_Effects.readFileAsDataUrl(f);
+      const fid = "fnt_" + Date.now().toString(36);
+      const lbl = f.name.replace(/\.[^.]+$/, "").slice(0, 24);
+      if (!Array.isArray(state.assetsStore.customFonts)) state.assetsStore.customFonts = [];
+      state.assetsStore.customFonts.push({ id: fid, label: lbl, dataUrl });
+      state.settings.title_font = `custom:${fid}`;
+      renderFontsAndLogos();
+      scheduleRender(20);
+    };
     document.getElementById("titleBoldBtn").onclick = () => {
       state.settings.title_bold = (state.settings.title_bold === false);
       document.getElementById("titleBoldBtn").classList.toggle("active", state.settings.title_bold);
@@ -889,6 +960,15 @@
       state.settings.title_italic = !state.settings.title_italic;
       document.getElementById("titleItalicBtn").classList.toggle("active", Boolean(state.settings.title_italic));
       applyLiveCssVars(); persistAll();
+    };
+    document.getElementById("titleUnderlineBtn").onclick = () => {
+      state.settings.title_underline = !state.settings.title_underline;
+      document.getElementById("titleUnderlineBtn").classList.toggle("active", Boolean(state.settings.title_underline));
+      applyLiveCssVars(); persistAll();
+    };
+    document.getElementById("titleStyleFxSelect").onchange = (e) => {
+      state.settings.title_style_fx = e.target.value;
+      scheduleRender(20);
     };
 
     document.querySelectorAll(".banner-align-btn").forEach((btn) => {
@@ -914,7 +994,39 @@
       if (hl) hl.style.transform = `translate(${state.settings.banner_text_x || 0}%, ${v}%)`;
       persistAll();
     };
-    document.getElementById("bannerBgModeSelect").onchange = (e) => { state.settings.banner_bg_mode = e.target.value; scheduleRender(20); };
+    document.getElementById("bannerBgModeSelect").onchange = (e) => {
+      state.settings.banner_bg_mode = e.target.value;
+      renderBannerBgOptions();
+      scheduleRender(20);
+    };
+    document.getElementById("bannerBgUploadInput").onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      const dataUrl = await AKVP_Effects.readFileAsDataUrl(f);
+      const bid = "bg_" + Date.now().toString(36);
+      if (!Array.isArray(state.assetsStore.bannerBgs)) state.assetsStore.bannerBgs = [];
+      state.assetsStore.bannerBgs.push({ id: bid, label: f.name.slice(0, 26), dataUrl });
+      state.settings.banner_bg_image = bid;
+      state.settings.banner_bg_mode = "image";
+      document.getElementById("bannerBgModeSelect").value = "image";
+      renderBannerBgOptions();
+      scheduleRender(20);
+    };
+    document.getElementById("bannerBgSelect").onchange = (e) => {
+      state.settings.banner_bg_image = e.target.value;
+      scheduleRender(20);
+    };
+    document.getElementById("bannerBgOpacitySlider").oninput = (e) => {
+      const pct = parseInt(e.target.value, 10);
+      state.settings.banner_bg_opacity = pct / 100;
+      document.getElementById("valBannerBgOp").textContent = `${pct}%`;
+      scheduleRender(40);
+    };
+    document.getElementById("emptyCellTimingsChk").onchange = (e) => {
+      state.settings.empty_cell_timings = e.target.checked;
+      scheduleRender(20);
+    };
     document.getElementById("bannerColor1").oninput = (e) => {
       state.settings.banner_color_1 = e.target.value;
       if (state.settings.banner_bg_mode === "theme") {
@@ -1055,6 +1167,9 @@
       ["titlePtSlider", "valTitlePt", "title_font_pt", "pt"],
       ["bannerHSlider", "valBannerH", "banner_height_cm", "cm"],
       ["picWSlider", "valPicW", "banner_pic_width_cm", "cm"],
+      ["picHSlider", "valPicH", "banner_pic_height_cm", "cm"],
+      ["picFramePxSlider", "valPicFramePx", "pic_frame_px", "px"],
+      ["picRadiusSlider", "valPicRadius", "pic_radius_px", "px"],
       ["gridHSlider", "valGridH", "grid_height_cm", "cm"],
       ["datePtSlider", "valDatePt", "date_font_pt", "pt"],
       ["cellPtSlider", "valCellPt", "cell_text_pt", "pt"],
@@ -1068,7 +1183,7 @@
         state.settings[key] = v;
         document.getElementById(lblId).textContent = `${v}${unit}`;
         applyLiveCssVars();
-        if (key === "banner_height_cm" || key === "banner_pic_width_cm") renderPicSizeHint();
+        if (key === "banner_height_cm" || key === "banner_pic_width_cm" || key === "banner_pic_height_cm") renderPicSizeHint();
         persistAll();
       };
     }
@@ -1397,7 +1512,9 @@
             customBanners: saved.assetsStore.customBanners || [],
             bannerOverrides: saved.assetsStore.bannerOverrides || {},
             customLogos: saved.assetsStore.customLogos || [],
-            memoryPics: saved.assetsStore.memoryPics || []
+            memoryPics: saved.assetsStore.memoryPics || [],
+            customFonts: saved.assetsStore.customFonts || [],
+            bannerBgs: saved.assetsStore.bannerBgs || []
           };
         }
         renderFontsAndLogos();

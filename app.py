@@ -21,9 +21,11 @@ UPLOADS_DIR = BASE_DIR / "uploads"
 BANNERS_UP_DIR = UPLOADS_DIR / "banners"
 LOGOS_UP_DIR = UPLOADS_DIR / "logos"
 MEM_PICS_UP_DIR = UPLOADS_DIR / "memories"
+FONTS_UP_DIR = UPLOADS_DIR / "fonts"
+BANNER_BG_UP_DIR = UPLOADS_DIR / "banner_bgs"
 EXPORTS_DIR = BASE_DIR / "exports"
 
-for d in (UPLOADS_DIR, BANNERS_UP_DIR, LOGOS_UP_DIR, MEM_PICS_UP_DIR, EXPORTS_DIR):
+for d in (UPLOADS_DIR, BANNERS_UP_DIR, LOGOS_UP_DIR, MEM_PICS_UP_DIR, FONTS_UP_DIR, BANNER_BG_UP_DIR, EXPORTS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_SETTINGS = {
@@ -35,6 +37,8 @@ DEFAULT_SETTINGS = {
     "title_font_pt": 31,
     "title_bold": True,
     "title_italic": False,
+    "title_underline": False,
+    "title_style_fx": "gradient",
     "location": {"name": "சென்னை", "lat": 13.0827, "lon": 80.2707, "tz_offset_min": 330},
     "banner_text_align": "center",
     "banner_text_x": 0,
@@ -42,9 +46,11 @@ DEFAULT_SETTINGS = {
     "banner_bg_mode": "theme",
     "banner_color_1": "#FFFDF8",
     "banner_color_2": "#EED5A3",
+    "banner_bg_image": "",
+    "banner_bg_opacity": 0.9,
     "title_color": "",
     "sub_color": "",
-    "placed_logos": [{"id": "pl_1", "logo_id": "gopuram", "size_cm": 0.90, "x": 6, "y": 50}],
+    "placed_logos": [{"id": "pl_1", "logo_id": "gopuram", "size_cm": 0.90, "shape": "badge", "x": 6, "y": 50}],
     "custom_banner_texts": [],
     "theme": "maroon_gold",
     "paper_size": "21x30.5cm",
@@ -52,6 +58,10 @@ DEFAULT_SETTINGS = {
     "banner_frame": "matted",
     "banner_height_cm": 3.7,
     "banner_pic_width_cm": 4.15,
+    "banner_pic_height_cm": 3.42,
+    "pic_frame_px": 3,
+    "pic_radius_px": 8,
+    "empty_cell_timings": True,
     "banner_assignments": {},
     "banner_adjustments": {},
     "crop_version": 0,
@@ -166,6 +176,20 @@ def list_memory_pics():
             })
     return items
 
+def list_custom_fonts():
+    items = []
+    for f in sorted(FONTS_UP_DIR.iterdir()):
+        if f.is_file() and f.suffix.lower() in (".ttf", ".otf", ".woff", ".woff2"):
+            items.append({"id": f.name, "label": f.stem})
+    return items
+
+def list_banner_bgs():
+    items = []
+    for f in sorted(BANNER_BG_UP_DIR.iterdir()):
+        if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+            items.append({"id": f.name, "label": f.name, "thumb": f"/uploads/banner_bgs/{f.name}"})
+    return items
+
 @app.route("/api/state", methods=["GET"])
 def api_state():
     return jsonify({
@@ -174,10 +198,37 @@ def api_state():
         "banners": list_banners(),
         "logos": list_logos(),
         "memory_pics": list_memory_pics(),
+        "custom_fonts": list_custom_fonts(),
+        "banner_bgs": list_banner_bgs(),
         "themes": list(THEMES.keys()),
         "fonts": list(FONT_CSS_MAP.keys()),
         "paper_sizes": list(PAPER_SIZES.keys()),
     })
+
+@app.route("/api/upload-font", methods=["POST"])
+def api_upload_font():
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify({"error": "No font file"}), 400
+    ext = pathlib.Path(f.filename).suffix.lower()
+    if ext not in (".ttf", ".otf", ".woff", ".woff2"):
+        return jsonify({"error": "Unsupported font extension"}), 400
+    safe_stem = "".join(c for c in pathlib.Path(f.filename).stem if c.isalnum() or c in "_- ")[:24].strip() or "CustomFont"
+    fid = f"{safe_stem}_{uuid.uuid4().hex[:6]}{ext}"
+    f.save(FONTS_UP_DIR / fid)
+    return jsonify({"ok": True, "font_id": fid, "label": safe_stem, "custom_fonts": list_custom_fonts()})
+
+@app.route("/api/upload-banner-bg", methods=["POST"])
+def api_upload_banner_bg():
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify({"error": "No image"}), 400
+    ext = pathlib.Path(f.filename).suffix.lower()
+    if ext not in (".png", ".jpg", ".jpeg", ".webp"):
+        ext = ".png"
+    bid = f"bg_{uuid.uuid4().hex[:8]}{ext}"
+    f.save(BANNER_BG_UP_DIR / bid)
+    return jsonify({"ok": True, "bg_id": bid, "banner_bgs": list_banner_bgs()})
 
 @app.route("/api/settings", methods=["POST"])
 def api_save_settings():

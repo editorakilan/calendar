@@ -50,9 +50,10 @@ def _apply_parchment_vignette(bgr_float):
     return np.clip(out * 255.0, 0, 255).astype(np.uint8)
 
 def render_variants(img_pil, out_dir: pathlib.Path, crop_dict=None):
-    """Generate color_sketch.png, graphite_sketch.png, and soft_photo.png inside out_dir."""
+    """Generate cropped_original.png, color_sketch.png, graphite_sketch.png, and soft_photo.png inside out_dir."""
     out_dir.mkdir(parents=True, exist_ok=True)
     fitted = _fit_cover(img_pil, crop_dict=crop_dict)
+    fitted.save(out_dir / "cropped_original.png", "PNG")
     bgr = cv2.cvtColor(np.array(fitted), cv2.COLOR_RGB2BGR)
     h, w = bgr.shape[:2]
 

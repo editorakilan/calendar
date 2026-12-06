@@ -34,6 +34,9 @@ const MEMORY_ICON_CHOICES = [
 const LAYOUT_DEFAULTS = {
   banner_height_cm: 3.7,
   banner_pic_width_cm: 4.15,
+  banner_pic_height_cm: 3.4,
+  pic_frame_px: 2,
+  pic_radius_px: 8,
   grid_height_cm: 16.6,
   date_font_pt: 25,
   cell_text_pt: 4.4,
@@ -48,6 +51,8 @@ let state = {
   banners: [],
   logos: [],
   memory_pics: [],
+  custom_fonts: [],
+  banner_bgs: [],
   themes: [],
   fonts: [],
   paper_sizes: [],
@@ -127,8 +132,12 @@ function applyLiveCssVars() {
   canvas.style.setProperty("--cal-title-pt", `${s.title_font_pt || 31}pt`);
   canvas.style.setProperty("--cal-title-weight", s.title_bold !== false ? "900" : "500");
   canvas.style.setProperty("--cal-title-style", s.title_italic ? "italic" : "normal");
+  canvas.style.setProperty("--cal-title-decor", s.title_underline ? "underline" : "none");
   canvas.style.setProperty("--cal-banner-h", `${s.banner_height_cm || 3.7}cm`);
   canvas.style.setProperty("--cal-pic-w", `${s.banner_pic_width_cm || 4.15}cm`);
+  canvas.style.setProperty("--cal-pic-h", `${s.banner_pic_height_cm || 3.4}cm`);
+  canvas.style.setProperty("--cal-pic-pad", `${s.pic_frame_px ?? 2}px`);
+  canvas.style.setProperty("--cal-pic-rad", `${s.pic_radius_px ?? 8}px`);
   canvas.style.setProperty("--cal-grid-h", `${s.grid_height_cm || 16.6}cm`);
   canvas.style.setProperty("--cal-date-pt", `${datePt}pt`);
   canvas.style.setProperty("--cal-date6-pt", `${date6Pt}pt`);
@@ -184,8 +193,14 @@ function syncControlsFromSettings() {
   document.getElementById("titleFontSelect").value = s.title_font || "Castellar";
   document.getElementById("titleBoldBtn").classList.toggle("active", s.title_bold !== false);
   document.getElementById("titleItalicBtn").classList.toggle("active", Boolean(s.title_italic));
+  const uBtn = document.getElementById("titleUnderlineBtn");
+  if (uBtn) uBtn.classList.toggle("active", Boolean(s.title_underline));
+  const fxSel = document.getElementById("titleStyleFxSelect");
+  if (fxSel) fxSel.value = s.title_style_fx || "gradient";
   document.getElementById("bannerModeSelect").value = s.banner_mode || "color_sketch";
   document.getElementById("bannerFrameSelect").value = s.banner_frame || "matted";
+  const eChk = document.getElementById("emptyCellTimingsChk");
+  if (eChk) eChk.checked = (s.empty_cell_timings !== false);
 
   document.querySelectorAll(".banner-align-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.align === (s.banner_text_align || "center"));
@@ -195,6 +210,12 @@ function syncControlsFromSettings() {
   document.getElementById("txtOffYSlider").value = s.banner_text_y || 0;
   document.getElementById("valTxtOffY").textContent = `${s.banner_text_y || 0}%`;
   document.getElementById("bannerBgModeSelect").value = s.banner_bg_mode || "theme";
+  renderBannerBgOptions();
+  const bgOp = Math.round((s.banner_bg_opacity ?? 0.9) * 100);
+  const opSl = document.getElementById("bannerBgOpacitySlider");
+  if (opSl) opSl.value = bgOp;
+  const opLbl = document.getElementById("valBannerBgOp");
+  if (opLbl) opLbl.textContent = `${bgOp}%`;
   document.getElementById("bannerColor1").value = s.banner_color_1 || "#FFFDF8";
   document.getElementById("bannerColor2").value = s.banner_color_2 || "#EED5A3";
   document.getElementById("titleColorPick").value = s.title_color || "#7C131D";
@@ -218,6 +239,9 @@ function syncControlsFromSettings() {
     ["titlePtSlider", "valTitlePt", "title_font_pt", "pt"],
     ["bannerHSlider", "valBannerH", "banner_height_cm", "cm"],
     ["picWSlider", "valPicW", "banner_pic_width_cm", "cm"],
+    ["picHSlider", "valPicH", "banner_pic_height_cm", "cm"],
+    ["picFramePxSlider", "valPicFramePx", "pic_frame_px", "px"],
+    ["picRadiusSlider", "valPicRadius", "pic_radius_px", "px"],
     ["gridHSlider", "valGridH", "grid_height_cm", "cm"],
     ["datePtSlider", "valDatePt", "date_font_pt", "pt"],
     ["cellPtSlider", "valCellPt", "cell_text_pt", "pt"],
@@ -308,11 +332,18 @@ function renderPlacedLogosList() {
     const card = document.createElement("div");
     card.className = "dyn-item-card";
     const opts = choices.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === item.logo_id ? "selected" : ""}>${escapeHtml(c.label)}</option>`).join("");
+    const curShp = item.shape || (item.logo_id === "gopuram" ? "badge" : "none");
     card.innerHTML = `
       <div class="dyn-row" style="margin-top:0;">
-        <select class="ctrl-input pl-src" style="flex:1.2;">${opts}</select>
-        <select class="ctrl-input pl-align" style="flex:1;">
-          <option value="">Align Preset...</option>
+        <select class="ctrl-input pl-src" style="flex:1.1;">${opts}</select>
+        <select class="ctrl-input pl-shape" style="flex:0.9;" title="Logo Frame Shape">
+          <option value="badge" ${curShp === "badge" ? "selected" : ""}>Badge Frame</option>
+          <option value="circle" ${curShp === "circle" ? "selected" : ""}>Circle Frame</option>
+          <option value="square" ${curShp === "square" ? "selected" : ""}>White Box</option>
+          <option value="none" ${curShp === "none" ? "selected" : ""}>Plain (No Box)</option>
+        </select>
+        <select class="ctrl-input pl-align" style="flex:0.9;">
+          <option value="">Align...</option>
           <option value="top_left">Top Left</option>
           <option value="top_center">Top Center</option>
           <option value="top_right">Top Right</option>
@@ -333,6 +364,7 @@ function renderPlacedLogosList() {
         <input type="number" class="ctrl-input pl-y" min="0" max="100" value="${Math.round(item.y ?? 50)}" style="width:52px;padding:3px 4px;">
       </div>`;
     card.querySelector(".pl-src").onchange = (e) => { item.logo_id = e.target.value; scheduleRender(40); };
+    card.querySelector(".pl-shape").onchange = (e) => { item.shape = e.target.value; scheduleRender(40); };
     card.querySelector(".pl-align").onchange = (e) => {
       const pt = LOGO_ALIGN_PRESETS[e.target.value];
       if (pt) {
@@ -408,7 +440,7 @@ function renderPicSizeHint() {
   const s = state.settings;
   const bh = parseFloat(s.banner_height_cm || 3.7);
   const pw = parseFloat(s.banner_pic_width_cm || 4.15);
-  const ph = Math.max(1.2, bh - 0.28);
+  const ph = Math.min(Math.max(1.2, bh - 0.14), parseFloat(s.banner_pic_height_cm || Math.max(1.2, bh - 0.28)));
   const [iw, ih] = PAPER_DIM_CM[s.paper_size] || PAPER_DIM_CM["21x30.5cm"];
   const isLand = iw > ih * 1.08;
   const paperScale = isLand ? Math.min(iw / 32.0, ih / 22.4) : Math.min(iw / 20.18, ih / 29.66);
@@ -438,8 +470,27 @@ function autoFitZoom() {
 
 function renderFontsAndLogos() {
   const fSel = document.getElementById("titleFontSelect");
-  fSel.innerHTML = state.fonts.map((f) => `<option value="${f}">${f}</option>`).join("");
+  const builtInOpts = state.fonts.map((f) => `<option value="${f}">${f}</option>`);
+  const customOpts = (state.custom_fonts || []).map((cf) => `<option value="custom:${escapeHtml(cf.id)}">Imported: ${escapeHtml(cf.label)}</option>`);
+  fSel.innerHTML = builtInOpts.concat(customOpts).join("");
+  fSel.value = state.settings.title_font || "Castellar";
   renderPlacedLogosList();
+  renderBannerBgOptions();
+}
+
+function renderBannerBgOptions() {
+  const bSel = document.getElementById("bannerBgSelect");
+  if (!bSel) return;
+  const bgs = state.banner_bgs || [];
+  if (!bgs.length) {
+    bSel.innerHTML = `<option value="">-- No Image Imported --</option>`;
+  } else {
+    bSel.innerHTML = bgs.map((b) => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.label)}</option>`).join("");
+    if (!state.settings.banner_bg_image && bgs[0]) state.settings.banner_bg_image = bgs[0].id;
+    bSel.value = state.settings.banner_bg_image || bgs[0].id;
+  }
+  const imgBox = document.getElementById("bannerBgImgBox");
+  if (imgBox) imgBox.style.display = (state.settings.banner_bg_mode === "image") ? "block" : "none";
 }
 
 function renderBannerGallery() {
@@ -920,6 +971,24 @@ function bindEvents() {
     state.settings.title_font = e.target.value;
     scheduleRender(40);
   };
+  document.getElementById("fontUploadInput").onchange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    setStatus("Uploading Font...", true);
+    const fd = new FormData();
+    fd.append("file", f);
+    const resp = await fetch("/api/upload-font", { method: "POST", body: fd });
+    const data = await resp.json();
+    if (data.ok) {
+      state.custom_fonts = data.custom_fonts || [];
+      state.settings.title_font = `custom:${data.font_id}`;
+      renderFontsAndLogos();
+      scheduleRender(40);
+    } else {
+      setStatus("Font Error", false);
+    }
+  };
   document.getElementById("titleBoldBtn").onclick = () => {
     state.settings.title_bold = (state.settings.title_bold === false);
     document.getElementById("titleBoldBtn").classList.toggle("active", state.settings.title_bold);
@@ -931,6 +1000,16 @@ function bindEvents() {
     document.getElementById("titleItalicBtn").classList.toggle("active", Boolean(state.settings.title_italic));
     applyLiveCssVars();
     scheduleSaveSettings();
+  };
+  document.getElementById("titleUnderlineBtn").onclick = () => {
+    state.settings.title_underline = !state.settings.title_underline;
+    document.getElementById("titleUnderlineBtn").classList.toggle("active", Boolean(state.settings.title_underline));
+    applyLiveCssVars();
+    scheduleSaveSettings();
+  };
+  document.getElementById("titleStyleFxSelect").onchange = (e) => {
+    state.settings.title_style_fx = e.target.value;
+    scheduleRender(40);
   };
 
   const applyCustomLocInputs = () => {
@@ -1009,7 +1088,45 @@ function bindEvents() {
     if (hl) hl.style.transform = `translate(${state.settings.banner_text_x || 0}%, ${v}%)`;
     scheduleSaveSettings();
   };
-  document.getElementById("bannerBgModeSelect").onchange = (e) => { state.settings.banner_bg_mode = e.target.value; scheduleRender(40); };
+  document.getElementById("bannerBgModeSelect").onchange = (e) => {
+    state.settings.banner_bg_mode = e.target.value;
+    renderBannerBgOptions();
+    scheduleRender(40);
+  };
+  document.getElementById("bannerBgUploadInput").onchange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    setStatus("Uploading Banner BG...", true);
+    const fd = new FormData();
+    fd.append("file", f);
+    const resp = await fetch("/api/upload-banner-bg", { method: "POST", body: fd });
+    const data = await resp.json();
+    if (data.ok) {
+      state.banner_bgs = data.banner_bgs || [];
+      state.settings.banner_bg_image = data.bg_id;
+      state.settings.banner_bg_mode = "image";
+      document.getElementById("bannerBgModeSelect").value = "image";
+      renderBannerBgOptions();
+      scheduleRender(40);
+    } else {
+      setStatus("BG Upload Error", false);
+    }
+  };
+  document.getElementById("bannerBgSelect").onchange = (e) => {
+    state.settings.banner_bg_image = e.target.value;
+    scheduleRender(40);
+  };
+  document.getElementById("bannerBgOpacitySlider").oninput = (e) => {
+    const pct = parseInt(e.target.value, 10);
+    state.settings.banner_bg_opacity = pct / 100;
+    document.getElementById("valBannerBgOp").textContent = `${pct}%`;
+    scheduleRender(60);
+  };
+  document.getElementById("emptyCellTimingsChk").onchange = (e) => {
+    state.settings.empty_cell_timings = e.target.checked;
+    scheduleRender(40);
+  };
   document.getElementById("bannerColor1").oninput = (e) => {
     state.settings.banner_color_1 = e.target.value;
     if ((state.settings.banner_bg_mode || "theme") === "theme") {
@@ -1102,6 +1219,9 @@ function bindEvents() {
     ["titlePtSlider", "valTitlePt", "title_font_pt", "pt"],
     ["bannerHSlider", "valBannerH", "banner_height_cm", "cm"],
     ["picWSlider", "valPicW", "banner_pic_width_cm", "cm"],
+    ["picHSlider", "valPicH", "banner_pic_height_cm", "cm"],
+    ["picFramePxSlider", "valPicFramePx", "pic_frame_px", "px"],
+    ["picRadiusSlider", "valPicRadius", "pic_radius_px", "px"],
     ["gridHSlider", "valGridH", "grid_height_cm", "cm"],
     ["datePtSlider", "valDatePt", "date_font_pt", "pt"],
     ["cellPtSlider", "valCellPt", "cell_text_pt", "pt"],
@@ -1115,7 +1235,7 @@ function bindEvents() {
       state.settings[key] = v;
       document.getElementById(lblId).textContent = `${v}${unit}`;
       applyLiveCssVars();
-      if (key === "banner_height_cm" || key === "banner_pic_width_cm") renderPicSizeHint();
+      if (key === "banner_height_cm" || key === "banner_pic_width_cm" || key === "banner_pic_height_cm") renderPicSizeHint();
       scheduleSaveSettings();
     };
   }
@@ -1462,6 +1582,8 @@ async function init() {
   state.banners = data.banners || [];
   state.logos = data.logos || [];
   state.memory_pics = data.memory_pics || [];
+  state.custom_fonts = data.custom_fonts || [];
+  state.banner_bgs = data.banner_bgs || [];
   state.themes = data.themes || [];
   state.fonts = data.fonts || [];
   state.paper_sizes = data.paper_sizes || [];
